@@ -161,61 +161,49 @@ hook.Add("HUDPaint", "mrpWepSelect", function()
 
     local list = entries()
     if (#list == 0) then state.alpha = 0 return end
-
     state.index = math.Clamp(state.index, 1, #list)
-    local s = math.Clamp(ScrH() / 1080, 0.8, 1.3)
-    local rowH = math.floor(28 * s)
-    local headerH = math.floor(30 * s)
+
+    local s = math.Clamp(ScrH() / 768, 0.8, 1.35)
+    local rowH = math.floor(25 * s)
     local firstIndex = math.max(1, state.index - 2)
     local lastIndex = math.min(#list, state.index + 2)
     local count = lastIndex - firstIndex + 1
-    local pad = math.floor(8 * s)
-    local panelW = math.min(320 * s, math.max(178 * s, ScrW() * 0.28))
-    local panelH = headerH + count * rowH + pad * 2
-    local x = math.min(ScrW() - panelW - 18 * s, ScrW() * 0.70)
-    local y = math.Clamp(ScrH() * 0.5 - panelH * 0.5, 18 * s, ScrH() - panelH - 18 * s)
-
-    local side = M.sides[M.Side(client)]
-    local faction = side and side.color or WEP_ACCENT
+    local pad = math.floor(5 * s)
+    local panelW = math.min(250 * s, math.max(180 * s, ScrW() * 0.22))
+    local panelH = count * rowH + pad * 2
+    local margin = math.floor(ScrW() * 0.026)
+    local x = ScrW() - panelW - margin
+    local y = ScrH() - panelH - math.floor(83 * s)
     local alpha = 255 * fraction
 
-    -- Компактный список справа от прицела: сам центр экрана остаётся свободным.
-    surface.SetDrawColor(WEP_BG.r, WEP_BG.g, WEP_BG.b, WEP_BG.a * fraction)
+    -- The selector uses the same low-profile treatment as the HUD and stays above the ammo block.
+    surface.SetDrawColor(10, 12, 12, 120 * fraction)
     surface.DrawRect(x, y, panelW, panelH)
-    surface.SetDrawColor(255, 255, 255, WEP_EDGE.a * fraction)
+    surface.SetDrawColor(255, 255, 255, 30 * fraction)
     surface.DrawOutlinedRect(x, y, panelW, panelH, 1)
-    surface.SetDrawColor(faction.r, faction.g, faction.b, alpha)
-    surface.DrawRect(x, y, math.max(2, math.floor(3 * s)), panelH)
-
-    draw.SimpleText("ВЫБОР СНАРЯЖЕНИЯ", "mrpWepSelectSmall",
-        x + pad + 3 * s, y + headerH * 0.5, Color(WEP_MUTED.r, WEP_MUTED.g, WEP_MUTED.b, alpha),
-        TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-    draw.SimpleText(string.format("%02d / %02d", state.index, #list), "mrpWepSelectSmall",
-        x + panelW - pad, y + headerH * 0.5, Color(WEP_ACCENT.r, WEP_ACCENT.g, WEP_ACCENT.b, alpha),
-        TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
-
-    surface.SetDrawColor(255, 255, 255, WEP_EDGE.a * fraction)
-    surface.DrawRect(x + pad, y + headerH, panelW - pad * 2, 1)
 
     for i = firstIndex, lastIndex do
         local entry = list[i]
         local row = i - firstIndex
-        local ry = y + headerH + pad + row * rowH
+        local ry = y + pad + row * rowH
         local selected = i == state.index
         local key = entry.slot and table.KeyFromValue(M.hotkeys, entry.slot)
-        local label = ((key and (key % 10 .. "   ") or "") .. tostring(entry.name or ""))
-        label = fitWeaponText(label:utf8upper(), "mrpWepSelect", panelW - pad * 3 - 10 * s)
+        local keyText = key and (tostring(key % 10) .. "  ") or ""
+        local label = fitWeaponText(keyText .. tostring(entry.name or ""), "mrpWepSelect",
+            panelW - pad * 2 - 8 * s)
 
         if (selected) then
-            surface.SetDrawColor(WEP_ROW.r, WEP_ROW.g, WEP_ROW.b, WEP_ROW.a * fraction)
+            surface.SetDrawColor(255, 255, 255, 22 * fraction)
             surface.DrawRect(x + pad, ry, panelW - pad * 2, rowH)
-            surface.SetDrawColor(WEP_ACCENT.r, WEP_ACCENT.g, WEP_ACCENT.b, alpha)
+            surface.SetDrawColor(83, 171, 101, alpha)
             surface.DrawRect(x + pad, ry, math.max(2, math.floor(2 * s)), rowH)
         end
 
-        local textColor = selected and WEP_TEXT or WEP_MUTED
-        draw.SimpleText(label, "mrpWepSelect", x + pad + 7 * s, ry + rowH * 0.5,
-            Color(textColor.r, textColor.g, textColor.b, alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        local textColor = selected and Color(239, 239, 231) or Color(168, 171, 163)
+        draw.SimpleText(label:utf8upper(), "mrpWepSelect",
+            x + pad + 7 * s, ry + rowH * 0.5,
+            Color(textColor.r, textColor.g, textColor.b, alpha),
+            TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 
     if (state.fade < CurTime() and state.alpha > 0) then state.alpha = 0 end
