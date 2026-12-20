@@ -712,6 +712,18 @@ local function hudPluginActive()
     return false
 end
 
+-- Helix рисует собственную панель патронов через GM:HUDPaintBackground.
+-- Глушим только её, когда наш drawAmmo() действительно получит те же данные.
+-- Без false Helix сохраняет свой HUD как fallback (например, для Clip1() < 0).
+function PLUGIN:CanDrawAmmoHUD(weapon)
+    if (!hudPluginActive()) then return end
+
+    local customWeapon = customAmmoData(LocalPlayer())
+    if (customWeapon == weapon) then
+        return false
+    end
+end
+
 -- Ctrl обычно отправляет +duck. Перехватываем только эту команду, когда игровой ввод активен.
 hook.Add("PlayerBindPress", "mrpTacticalCrouchToggle", function(client, bind, pressed)
     if (!hudPluginActive()) then crouchToggle = false return end
@@ -738,8 +750,8 @@ hook.Add("CreateMove", "mrpTacticalCrouchToggle", function(cmd)
     end
 end)
 
--- В стандартном HUD Garry's Mod есть отдельная отрисовка CHudAmmo.
--- Скрываем её только когда наш собственный счётчик действительно может быть показан.
+-- Это управляет только именованными элементами движка Garry's Mod CHudAmmo.
+-- Собственный ammo HUD Helix рисуется отдельно и фильтруется выше через CanDrawAmmoHUD.
 hook.Add("HUDShouldDraw", "mrpTacticalAmmoSingleCounter", function(name)
     if (name != "CHudAmmo" and name != "CHudSecondaryAmmo") then return end
     if (!hudPluginActive()) then return end
