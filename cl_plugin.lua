@@ -477,6 +477,56 @@ local function drawIdentity(client, character, s)
     hudText(rankLabel, "mrpHudRank", x + 7 * s, y + 27 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 end
 
+-- CC0 squat silhouette adapted from "Man Squatting Silhouette" by GDJ / Openclipart.
+-- The local polygon rendering avoids SVG materials and external runtime dependencies.
+local CROUCH_HEAD = {}
+for i = 0, 15 do
+    local angle = (i / 16) * math.pi * 2
+    CROUCH_HEAD[#CROUCH_HEAD + 1] = {
+        x = 8.5 + math.cos(angle) * 3.1,
+        y = 3.7 + math.sin(angle) * 3.1
+    }
+end
+
+local CROUCH_BODY = {
+    {x = 5.5, y = 6.2}, {x = 10.8, y = 6.0}, {x = 14.8, y = 9.0},
+    {x = 16.0, y = 13.0}, {x = 12.2, y = 16.2}, {x = 7.0, y = 15.2},
+    {x = 4.0, y = 11.6}, {x = 3.4, y = 8.6}
+}
+local CROUCH_ARM = {
+    {x = 11.0, y = 7.8}, {x = 15.5, y = 8.8}, {x = 20.7, y = 11.4},
+    {x = 21.7, y = 13.4}, {x = 20.0, y = 14.8}, {x = 17.8, y = 12.9},
+    {x = 13.6, y = 11.3}, {x = 10.0, y = 10.0}
+}
+local CROUCH_REAR_LEG = {
+    {x = 7.2, y = 13.8}, {x = 11.0, y = 15.7}, {x = 8.0, y = 19.0},
+    {x = 6.2, y = 23.0}, {x = 2.7, y = 23.0}, {x = 3.3, y = 20.0},
+    {x = 5.1, y = 16.8}
+}
+local CROUCH_FRONT_LEG = {
+    {x = 12.0, y = 14.8}, {x = 16.0, y = 15.7}, {x = 19.1, y = 18.5},
+    {x = 21.1, y = 22.6}, {x = 18.0, y = 23.6}, {x = 15.6, y = 20.0},
+    {x = 11.8, y = 18.2}
+}
+
+local function drawCrouchIcon(x, y, s)
+    local function drawShape(points)
+        local vertices = {}
+        for i, point in ipairs(points) do
+            vertices[i] = {x = x + point.x * s, y = y + point.y * s}
+        end
+        surface.DrawPoly(vertices)
+    end
+
+    draw.NoTexture()
+    surface.SetDrawColor(HUD_TEXT)
+    drawShape(CROUCH_REAR_LEG)
+    drawShape(CROUCH_FRONT_LEG)
+    drawShape(CROUCH_BODY)
+    drawShape(CROUCH_ARM)
+    drawShape(CROUCH_HEAD)
+end
+
 local displayedStamina
 
 local function drawStatus(client, s)
@@ -504,8 +554,8 @@ local function drawStatus(client, s)
 
     -- Подложка только градиентная: помогает читать подписи и шкалы, не образуя карточку.
     local panelY = healthY - 4 * s
-    local panelH = (staminaY - healthY) + 25 * s
-    -- Подложка заканчивается сразу за концом шкал, а не тянется лишней полосой вправо.
+    local panelH = (staminaY - healthY) + 28 * s
+    -- Небольшой нижний запас: примерно 4*s пикселя ниже нижней шкалы, без пустой полосы.
     drawHudFadeBand(x - 5 * s, panelY, width + 14 * s, panelH, HUD_FADE_COLOR, 210)
 
     hudText("ЗДОРОВЬЕ", "mrpHudLabel", x, healthY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
@@ -514,15 +564,9 @@ local function drawStatus(client, s)
     hudText("ВЫНОСЛИВОСТЬ", "mrpHudLabel", x, staminaY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     hudBar(x, staminaY + 15 * s, width, barH, displayedStamina, tired and HEALTH_WARN or STAMINA_COLOR)
 
-    -- Оригинальная пиктограмма приседания отображается только при фактическом Crouching().
+    -- Иконка Openclipart отображается только при фактическом приседании.
     if (client:Crouching()) then
-        local ixPos, iyPos = x + 7 * s, crouchY + 8 * s
-        surface.SetDrawColor(HUD_TEXT)
-        surface.DrawCircle(ixPos, iyPos - 3 * s, 2.4 * s, HUD_TEXT.r, HUD_TEXT.g, HUD_TEXT.b, HUD_TEXT.a)
-        surface.DrawLine(ixPos - 1 * s, iyPos, ixPos + 5 * s, iyPos + 2 * s)
-        surface.DrawLine(ixPos + 2 * s, iyPos + 1 * s, ixPos + 6 * s, iyPos + 5 * s)
-        surface.DrawLine(ixPos + 1 * s, iyPos + 1 * s, ixPos - 3 * s, iyPos + 5 * s)
-        surface.DrawLine(ixPos + 5 * s, iyPos + 2 * s, ixPos + 9 * s, iyPos + 5 * s)
+        drawCrouchIcon(x + 2 * s, crouchY + 1 * s, s)
     end
 end
 
@@ -703,19 +747,29 @@ concommand.Add("mrp_hud_weapon_drawhud_info", function()
         return
     end
 
-    local stored = weapons.GetStored(weapon:GetClass()) or {}
-    local drawHUD = stored.DrawHUD or weapon.DrawHUD
-    local sourceInfo
+    local class = weapon:GetClass()
+    local stored = weapons.GetStored(class) or {}
+    local baseClass = stored.Base
+    local baseStored = isstring(baseClass) and weapons.GetStored(baseClass) or nil
+    local ownDrawHUD = stored.DrawHUD
+    local resolvedDrawHUD = weapon.DrawHUD
 
-    if (isfunction(drawHUD) and debug and debug.getinfo) then
-        local ok, info = pcall(debug.getinfo, drawHUD, "S")
-        if (ok and info) then
-            sourceInfo = string.format("%s:%s", tostring(info.short_src or info.source), tostring(info.linedefined or "?"))
-        end
+    local function sourceInfo(fn)
+        if (!isfunction(fn) or !debug or !debug.getinfo) then return "не задан" end
+        local ok, info = pcall(debug.getinfo, fn, "S")
+        if (!ok or !info) then return "источник недоступен" end
+        return string.format("%s:%s", tostring(info.short_src or info.source), tostring(info.linedefined or "?"))
     end
 
-    print(string.format("[MRP HUD] Оружие: %s | SWEP.DrawHUD: %s",
-        weapon:GetClass(), sourceInfo or (isfunction(drawHUD) and "функция без source info" or "не задан")))
+    local clip = weapon:Clip1()
+    local ammoType = weapon:GetPrimaryAmmoType()
+    print(string.format("[MRP HUD] Класс: %s | Base: %s | Clip1: %s | AmmoType: %s | DrawAmmo: %s",
+        class, tostring(baseClass or "не задан"), tostring(clip), tostring(ammoType), tostring(weapon.DrawAmmo)))
+    print(string.format("[MRP HUD] DrawHUD оружия: %s | DrawHUD унаследованный/разрешённый: %s",
+        sourceInfo(ownDrawHUD), sourceInfo(resolvedDrawHUD)))
+    if (baseStored and isfunction(baseStored.DrawHUD)) then
+        print("[MRP HUD] DrawHUD базового SWEP: " .. sourceInfo(baseStored.DrawHUD))
+    end
 end)
 
 -- ===== Осмотр предмета: компактная информационная плашка =====
