@@ -4,6 +4,7 @@ if (SERVER) then return end
 
 local FONT = "mrpChatText"
 local SMALL_FONT = "mrpChatSmall"
+local CHAT_GRADIENT_R = Material("vgui/gradient-r")
 local SKINNED = setmetatable({}, {__mode = "k"})
 local nextScan = 0
 
@@ -155,12 +156,27 @@ local function styleChat()
         panel.mrpChatPainted = true
         panel:SetPaintBackground(false)
         panel.Paint = function(_, w, h)
-            -- Чёрная/графитовая основа как у оригинального fcw, без оливковой заливки.
-            surface.SetDrawColor(7, 8, 8, 218)
+            -- Компактная тёмная панель: отдельная шапка, история, ряд каналов и поле ввода.
+            -- Не меняем видимость/фокус панели и не вмешиваемся в штатную обработку ввода.
+            local scale = math.Clamp(ScrH() / 768, 0.8, 1.35)
+            local headerH = math.max(20, math.floor(23 * scale))
+            local channelsY = h - math.floor(54 * scale)
+            local inputY = h - math.floor(30 * scale)
+
+            surface.SetDrawColor(5, 6, 6, 210)
             surface.DrawRect(0, 0, w, h)
-            surface.SetDrawColor(30, 31, 30, 238)
-            surface.DrawRect(0, 0, w, math.max(20, 23 * math.Clamp(ScrH() / 768, 0.8, 1.35)))
-            surface.SetDrawColor(190, 190, 178, 105)
+
+            surface.SetMaterial(CHAT_GRADIENT_R)
+            surface.SetDrawColor(35, 36, 34, 185)
+            surface.DrawTexturedRect(0, 0, w, headerH)
+
+            -- Тонкие разделители организуют сообщения, каналы и ввод без светлых карточек.
+            surface.SetDrawColor(175, 175, 164, 70)
+            surface.DrawLine(0, channelsY, w, channelsY)
+            surface.SetDrawColor(175, 175, 164, 95)
+            surface.DrawLine(0, inputY, w, inputY)
+
+            surface.SetDrawColor(190, 190, 178, 115)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
         end
     end
