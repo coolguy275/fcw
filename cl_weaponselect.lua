@@ -6,7 +6,7 @@ local PLUGIN = PLUGIN
 local M = ix.mrp
 
 local ORDER = {"primary", "heavy", "secondary", "melee", "grenade", "medkit"}
-local state = {index = 1, delta = 1, alpha = 0, alphaDelta = 0, fade = 0}
+local state = {index = 1, alpha = 0, alphaDelta = 0, fade = 0}
 
 local function createWeaponHudFonts()
     local s = math.Clamp(ScrH() / 1080, 0.8, 1.3)
@@ -163,8 +163,6 @@ hook.Add("HUDPaint", "mrpWepSelect", function()
     if (#list == 0) then state.alpha = 0 return end
 
     state.index = math.Clamp(state.index, 1, #list)
-    state.delta = Lerp(frameTime * 12, state.delta, state.index)
-
     local s = math.Clamp(ScrH() / 1080, 0.8, 1.3)
     local rowH = math.floor(28 * s)
     local headerH = math.floor(30 * s)
