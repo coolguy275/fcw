@@ -388,9 +388,10 @@ local function drawCompass(client, s)
         end
     end
 
-    local nearest = math.floor((bearing + 22.5) / 45) * 45 % 360
+    local bearingRounded = math.floor(bearing + 0.5) % 360
+    local nearest = math.floor((bearingRounded + 22.5) / 45) * 45 % 360
     local direction = cardinals[nearest] or "N"
-    local bearingText = string.format("%s %03d", direction, math.floor(bearing + 0.5))
+    local bearingText = string.format("%s %03d", direction, bearingRounded)
     hudText(bearingText, "mrpHudLabel", center, math.floor(58 * s), HUD_TEXT, TEXT_ALIGN_CENTER)
 end
 
@@ -466,7 +467,8 @@ local function drawAmmo(client, s)
     local clipText = tostring(math.max(0, clip))
     local reserveText = "/" .. tostring(math.max(0, reserve))
     local automatic = weapon.Primary and weapon.Primary.Automatic
-    local mode = automatic == nil and nil or (automatic and "AUTO" or "SEMI")
+    local mode
+    if (automatic != nil) then mode = automatic and "AUTO" or "SEMI" end
     local right = math.floor(ScrW() * 0.974)
     local baseline = ScrH() - math.floor(42 * s)
     local iconW = math.floor(10 * s)
