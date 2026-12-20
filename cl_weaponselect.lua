@@ -8,6 +8,24 @@ local M = ix.mrp
 local ORDER = {"primary", "heavy", "secondary", "melee", "grenade", "medkit"}
 local state = {index = 1, alpha = 0, alphaDelta = 0, fade = 0}
 
+-- Русские названия для стандартного оружия GMod; классы остаются исходными.
+local DEFAULT_WEAPON_NAMES = {
+    weapon_physgun = "ФИЗИЧЕСКАЯ ПУШКА",
+    weapon_physcannon = "ГРАВИТАЦИОННАЯ ПУШКА",
+    weapon_crowbar = "МОНТИРОВКА",
+    weapon_pistol = "ПИСТОЛЕТ",
+    ["weapon_357"] = "РЕВОЛЬВЕР",
+    weapon_smg1 = "ПИСТОЛЕТ-ПУЛЕМЁТ",
+    weapon_ar2 = "ИМПУЛЬСНАЯ ВИНТОВКА",
+    weapon_shotgun = "ДРОБОВИК",
+    weapon_crossbow = "АРБАЛЕТ",
+    weapon_frag = "ОСКОЛОЧНАЯ ГРАНАТА",
+    weapon_rpg = "РЕАКТИВНЫЙ ГРАНАТОМЁТ",
+    weapon_stunstick = "ЭЛЕКТРОДУБИНКА",
+    weapon_bugbait = "ПРИМАНКА",
+    weapon_slam = "ЗАРЯД СЛЭМ"
+}
+
 local function createWeaponHudFonts()
     local s = math.Clamp(ScrH() / 768, 0.8, 1.35)
     surface.CreateFont("mrpWepSelect", {font = "Roboto", size = math.max(11, math.floor(13 * s + 0.5)), weight = 500, extended = true, antialias = true})
@@ -71,7 +89,9 @@ local function entries()
     end
 
     for _, weapon in ipairs(client:GetWeapons()) do
-        add(weapon:GetClass(), language.GetPhrase(weapon:GetPrintName()))
+        local class = weapon:GetClass()
+        local name = DEFAULT_WEAPON_NAMES[class] or language.GetPhrase(weapon:GetPrintName())
+        add(class, name)
     end
 
     return list
@@ -181,8 +201,8 @@ hook.Add("HUDPaint", "mrpWepSelect", function()
         local selected = i == state.index
         local key = entry.slot and table.KeyFromValue(M.hotkeys, entry.slot)
         local keyText = key and (tostring(key % 10) .. "  ") or ""
-        local label = fitWeaponText(keyText .. tostring(entry.name or ""), "mrpWepSelect",
-            panelW - pad * 2 - 8 * s)
+        local rawLabel = (keyText .. tostring(entry.name or "")):utf8upper()
+        local label = fitWeaponText(rawLabel, "mrpWepSelect", panelW - pad * 2 - 8 * s)
 
         if (selected) then
             surface.SetDrawColor(255, 255, 255, 22 * fraction)
@@ -192,7 +212,7 @@ hook.Add("HUDPaint", "mrpWepSelect", function()
         end
 
         local textColor = selected and Color(239, 239, 231) or Color(168, 171, 163)
-        draw.SimpleText(label:utf8upper(), "mrpWepSelect",
+        draw.SimpleText(label, "mrpWepSelect",
             x + pad + 7 * s, ry + rowH * 0.5,
             Color(textColor.r, textColor.g, textColor.b, alpha),
             TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
