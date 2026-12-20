@@ -7,9 +7,38 @@ local M = ix.mrp
 
 local ORDER = {"primary", "heavy", "secondary", "melee", "grenade", "medkit"}
 local state = {index = 1, delta = 1, alpha = 0, alphaDelta = 0, fade = 0}
-local matrixScale = Vector(1, 1, 0)
 
-surface.CreateFont("mrpWepSelect", {font = "Roboto", size = math.max(26, ScreenScale(14)), weight = 1000, extended = true})
+local function createWeaponHudFonts()
+    local s = math.Clamp(ScrH() / 1080, 0.8, 1.3)
+    surface.CreateFont("mrpWepSelect", {font = "Roboto", size = math.max(12, math.floor(14 * s + 0.5)), weight = 700, extended = true, antialias = true})
+    surface.CreateFont("mrpWepSelectSmall", {font = "Roboto", size = math.max(9, math.floor(10 * s + 0.5)), weight = 600, extended = true, antialias = true})
+end
+
+createWeaponHudFonts()
+hook.Add("OnScreenSizeChanged", "mrpWepSelectFonts", createWeaponHudFonts)
+
+local WEP_BG = Color(9, 13, 12, 225)
+local WEP_ROW = Color(16, 20, 18, 235)
+local WEP_TEXT = Color(231, 234, 224)
+local WEP_MUTED = Color(151, 160, 151)
+local WEP_ACCENT = Color(205, 174, 111)
+local WEP_EDGE = Color(255, 255, 255, 28)
+
+local function fitWeaponText(text, font, maxWidth)
+    text = tostring(text or "")
+    surface.SetFont(font)
+    if (surface.GetTextSize(text) <= maxWidth) then return text end
+
+    local suffix = "…"
+    local length = utf8.len(text) or #text
+    while (length > 0) do
+        length = length - 1
+        text = utf8.sub(text, 1, length)
+        if (surface.GetTextSize(text .. suffix) <= maxWidth) then return text .. suffix end
+    end
+
+    return suffix
+end
 
 hook.Add("InitializedPlugins", "mrpDisableWepselect", function()
     local other = ix.plugin.list and ix.plugin.list.wepselect
@@ -127,7 +156,6 @@ hook.Add("HUDPaint", "mrpWepSelect", function()
 
     local frameTime = FrameTime()
     state.alphaDelta = Lerp(frameTime * 10, state.alphaDelta, state.alpha)
-
     local fraction = state.alphaDelta
     if (fraction <= 0.01) then return end
 
@@ -137,31 +165,59 @@ hook.Add("HUDPaint", "mrpWepSelect", function()
     state.index = math.Clamp(state.index, 1, #list)
     state.delta = Lerp(frameTime * 12, state.delta, state.index)
 
-    local x, y = ScrW() * 0.5, ScrH() * 0.5
-    local spacing = math.pi * 0.85
-    local radius = 240 * fraction
-    local shiftX = ScrW() * 0.02
-    local accent = ix.config.Get("color")
+    local s = math.Clamp(ScrH() / 1080, 0.8, 1.3)
+    local rowH = math.floor(28 * s)
+    local headerH = math.floor(30 * s)
+    local firstIndex = math.max(1, state.index - 2)
+    local lastIndex = math.min(#list, state.index + 2)
+    local count = lastIndex - firstIndex + 1
+    local pad = math.floor(8 * s)
+    local panelW = math.min(320 * s, math.max(178 * s, ScrW() * 0.28))
+    local panelH = headerH + count * rowH + pad * 2
+    local x = math.min(ScrW() - panelW - 18 * s, ScrW() * 0.70)
+    local y = math.Clamp(ScrH() * 0.5 - panelH * 0.5, 18 * s, ScrH() - panelH - 18 * s)
 
-    surface.SetFont("mrpWepSelect")
+    local side = M.sides[M.Side(client)]
+    local faction = side and side.color or WEP_ACCENT
+    local alpha = 255 * fraction
 
-    for i, entry in ipairs(list) do
-        local theta = (i - state.delta) * 0.1
-        local color = ColorAlpha(i == state.index and accent or color_white, (255 - math.abs(theta * 3) * 255) * fraction)
-        local number = entry.slot and table.KeyFromValue(M.hotkeys, entry.slot)
-        local name = ((number and (number % 10 .. "  ") or "") .. entry.name):utf8upper()
-        local _, ty = surface.GetTextSize(name)
-        local scale = 1 - math.abs(theta * 2)
+    -- Компактный список справа от прицела: сам центр экрана остаётся свободным.
+    surface.SetDrawColor(WEP_BG.r, WEP_BG.g, WEP_BG.b, WEP_BG.a * fraction)
+    surface.DrawRect(x, y, panelW, panelH)
+    surface.SetDrawColor(255, 255, 255, WEP_EDGE.a * fraction)
+    surface.DrawOutlinedRect(x, y, panelW, panelH, 1)
+    surface.SetDrawColor(faction.r, faction.g, faction.b, alpha)
+    surface.DrawRect(x, y, math.max(2, math.floor(3 * s)), panelH)
 
-        local matrix = Matrix()
-        matrix:Translate(Vector(
-            shiftX + x + math.cos(theta * spacing + math.pi) * radius + radius,
-            y + math.sin(theta * spacing + math.pi) * radius - ty / 2, 1))
-        matrix:Scale(matrixScale * scale)
+    draw.SimpleText("ВЫБОР СНАРЯЖЕНИЯ", "mrpWepSelectSmall",
+        x + pad + 3 * s, y + headerH * 0.5, Color(WEP_MUTED.r, WEP_MUTED.g, WEP_MUTED.b, alpha),
+        TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+    draw.SimpleText(string.format("%02d / %02d", state.index, #list), "mrpWepSelectSmall",
+        x + panelW - pad, y + headerH * 0.5, Color(WEP_ACCENT.r, WEP_ACCENT.g, WEP_ACCENT.b, alpha),
+        TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 
-        cam.PushModelMatrix(matrix)
-            ix.util.DrawText(name, 2, ty / 2, color, 0, 1, "mrpWepSelect")
-        cam.PopModelMatrix()
+    surface.SetDrawColor(255, 255, 255, WEP_EDGE.a * fraction)
+    surface.DrawRect(x + pad, y + headerH, panelW - pad * 2, 1)
+
+    for i = firstIndex, lastIndex do
+        local entry = list[i]
+        local row = i - firstIndex
+        local ry = y + headerH + pad + row * rowH
+        local selected = i == state.index
+        local key = entry.slot and table.KeyFromValue(M.hotkeys, entry.slot)
+        local label = ((key and (key % 10 .. "   ") or "") .. tostring(entry.name or ""))
+        label = fitWeaponText(label:utf8upper(), "mrpWepSelect", panelW - pad * 3 - 10 * s)
+
+        if (selected) then
+            surface.SetDrawColor(WEP_ROW.r, WEP_ROW.g, WEP_ROW.b, WEP_ROW.a * fraction)
+            surface.DrawRect(x + pad, ry, panelW - pad * 2, rowH)
+            surface.SetDrawColor(WEP_ACCENT.r, WEP_ACCENT.g, WEP_ACCENT.b, alpha)
+            surface.DrawRect(x + pad, ry, math.max(2, math.floor(2 * s)), rowH)
+        end
+
+        local textColor = selected and WEP_TEXT or WEP_MUTED
+        draw.SimpleText(label, "mrpWepSelect", x + pad + 7 * s, ry + rowH * 0.5,
+            Color(textColor.r, textColor.g, textColor.b, alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 
     if (state.fade < CurTime() and state.alpha > 0) then state.alpha = 0 end
