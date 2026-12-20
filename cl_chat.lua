@@ -33,13 +33,12 @@ local function panelName(panel)
 end
 
 local function stylePanel(panel)
-    if (!IsValid(panel) or SKINNED[panel]) then return end
-    SKINNED[panel] = true
+    if (!IsValid(panel)) then return end
+    local firstTime = !SKINNED[panel]
+    if (firstTime) then SKINNED[panel] = true end
 
     local class = panelClass(panel)
-    local name = panelName(panel)
-
-    if (class == "dtextentry" or class == "ixtextentry") then
+    if (firstTime and (class == "dtextentry" or class == "ixtextentry")) then
         if (panel.SetFont) then panel:SetFont(FONT) end
         if (panel.SetTextColor) then panel:SetTextColor(Color(238, 238, 232)) end
         if (panel.SetCursorColor) then panel:SetCursorColor(Color(238, 238, 232)) end
@@ -51,10 +50,10 @@ local function stylePanel(panel)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
             self:DrawTextEntryText(Color(238, 238, 232), Color(120, 120, 110), Color(238, 238, 232))
         end
-    elseif (class == "dlabel" or class == "ixlabel") then
+    elseif (firstTime and (class == "dlabel" or class == "ixlabel")) then
         if (panel.SetFont) then panel:SetFont(SMALL_FONT) end
         if (panel.SetTextColor) then panel:SetTextColor(Color(220, 220, 213)) end
-    elseif (class == "dbutton" or class == "ixbutton" or class == "dtab") then
+    elseif (firstTime and (class == "dbutton" or class == "ixbutton" or class == "dtab")) then
         if (panel.SetFont) then panel:SetFont(SMALL_FONT) end
         if (panel.SetTextColor) then panel:SetTextColor(Color(222, 222, 215)) end
         panel.Paint = function(self, w, h)
@@ -67,13 +66,14 @@ local function stylePanel(panel)
                 surface.DrawRect(0, h - 2, w, 2)
             end
         end
-    elseif (class == "dpanel" or class == "dscrollpanel" or class == "dlistlayout") then
+    elseif (firstTime and (class == "dpanel" or class == "dscrollpanel" or class == "dlistlayout")) then
         -- Фон рисуется контейнером чата; внутренние панели не создают светлых карточек.
         panel.Paint = function() end
-    elseif (class == "richtext" or class == "dhtml") then
+    elseif (firstTime and (class == "richtext" or class == "dhtml")) then
         -- RichText сохраняет штатную прокрутку и добавление цветных сегментов.
         if (panel.SetVerticalScrollbarEnabled) then panel:SetVerticalScrollbarEnabled(true) end
         if (panel.SetFontInternal) then panel:SetFontInternal(FONT) end
+    end
     end
 
     for _, child in ipairs(panel:GetChildren() or {}) do
