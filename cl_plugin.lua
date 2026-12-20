@@ -2,6 +2,7 @@ if (SERVER) then return end
 
 local PLUGIN = PLUGIN
 local M = ix.mrp
+local HUD_FONT_FAMILY = "Roboto"
 local cache = setmetatable({}, {__mode = "k"})
 
 -- режим для слабых ПК: снаряжение и повязки рисуются только вблизи (Настройки -> Military RP)
@@ -221,8 +222,8 @@ function PLUGIN:PostDrawOpaqueRenderables(_, bSkybox)
 end
 
 -- ===== Плашка игрока при наведении =====
-surface.CreateFont("mrpName", {font = "Roboto", size = math.max(16, ScreenScale(6)), weight = 700, extended = true, antialias = true})
-surface.CreateFont("mrpDesc", {font = "Roboto", size = math.max(13, ScreenScale(4.5)), weight = 500, extended = true, antialias = true})
+surface.CreateFont("mrpName", {font = HUD_FONT_FAMILY, size = math.max(16, ScreenScale(6)), weight = 700, extended = true, antialias = true})
+surface.CreateFont("mrpDesc", {font = HUD_FONT_FAMILY, size = math.max(13, ScreenScale(4.5)), weight = 500, extended = true, antialias = true})
 
 local plate, plateAlpha, plateText, plateMarkup = nil, 0, nil, nil
 
@@ -302,12 +303,12 @@ end
 
 local function createHudFonts()
     local s = hudScale()
-    surface.CreateFont("mrpHudId", {font = "Roboto", size = math.max(14, math.floor(17 * s + 0.5)), weight = 500, extended = true, antialias = true})
-    surface.CreateFont("mrpHudRank", {font = "Roboto", size = math.max(10, math.floor(11 * s + 0.5)), weight = 500, extended = true, antialias = true})
-    surface.CreateFont("mrpHudLabel", {font = "Roboto", size = math.max(10, math.floor(12 * s + 0.5)), weight = 500, extended = true, antialias = true})
-    surface.CreateFont("mrpHudPrompt", {font = "Roboto", size = math.max(11, math.floor(12 * s + 0.5)), weight = 500, extended = true, antialias = true})
-    surface.CreateFont("mrpHudAmmo", {font = "Roboto", size = math.max(22, math.floor(30 * s + 0.5)), weight = 700, extended = true, antialias = true})
-    surface.CreateFont("mrpHudReserve", {font = "Roboto", size = math.max(14, math.floor(19 * s + 0.5)), weight = 500, extended = true, antialias = true})
+    surface.CreateFont("mrpHudId", {font = HUD_FONT_FAMILY, size = math.max(14, math.floor(17 * s + 0.5)), weight = 500, extended = true, antialias = true})
+    surface.CreateFont("mrpHudRank", {font = HUD_FONT_FAMILY, size = math.max(10, math.floor(11 * s + 0.5)), weight = 500, extended = true, antialias = true})
+    surface.CreateFont("mrpHudLabel", {font = HUD_FONT_FAMILY, size = math.max(10, math.floor(12 * s + 0.5)), weight = 500, extended = true, antialias = true})
+    surface.CreateFont("mrpHudPrompt", {font = HUD_FONT_FAMILY, size = math.max(11, math.floor(12 * s + 0.5)), weight = 500, extended = true, antialias = true})
+    surface.CreateFont("mrpHudAmmo", {font = HUD_FONT_FAMILY, size = math.max(22, math.floor(30 * s + 0.5)), weight = 700, extended = true, antialias = true})
+    surface.CreateFont("mrpHudReserve", {font = HUD_FONT_FAMILY, size = math.max(14, math.floor(19 * s + 0.5)), weight = 500, extended = true, antialias = true})
 end
 
 createHudFonts()
@@ -317,6 +318,21 @@ local HUD_TEXT = Color(239, 239, 231)
 local HUD_MUTED = Color(195, 197, 190)
 local HUD_BG = Color(10, 12, 12, 105)
 local HUD_EDGE = Color(255, 255, 255, 36)
+-- Штатные VGUI-градиенты Source/Garry's Mod: рисуются только в пределах плашки.
+local HUD_GRADIENT_R = Material("vgui/gradient-r")
+local HUD_GRADIENT_L = Material("vgui/gradient-l")
+
+local function drawHudFadeRight(x, y, w, h, color, alpha)
+    surface.SetMaterial(HUD_GRADIENT_R)
+    surface.SetDrawColor(color.r, color.g, color.b, alpha)
+    surface.DrawTexturedRect(x, y, w, h)
+end
+
+local function drawHudFadeLeft(x, y, w, h, color, alpha)
+    surface.SetMaterial(HUD_GRADIENT_L)
+    surface.SetDrawColor(color.r, color.g, color.b, alpha)
+    surface.DrawTexturedRect(x, y, w, h)
+end
 local HEALTH_COLOR = Color(83, 171, 101)
 local HEALTH_WARN = Color(207, 170, 75)
 local HEALTH_LOW = Color(196, 83, 70)
@@ -439,19 +455,32 @@ local function drawIdentity(client, character, s)
     name = fitHudText(name, "mrpHudId", w - 12 * s)
     rankLabel = fitHudText(rankLabel, "mrpHudRank", w - 12 * s)
 
+    -- Плашка плотнее у текста и мягко затухает к правому краю.
     surface.SetDrawColor(HUD_BG)
-    surface.DrawRect(x, y, w, h)
-    surface.SetDrawColor(HUD_EDGE)
-    surface.DrawRect(x, y + h - 1, w, 1)
+    surface.DrawRect(x, y, w * 0.54, h)
+    drawHudFadeRight(x + w * 0.36, y, w * 0.64, h, HUD_BG, 105)
+    drawHudFadeRight(x, y + h - 1, w, 1, HUD_EDGE, 36)
 
     draw.SimpleText(name, "mrpHudId", x + 7 * s, y + 5 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     draw.SimpleText(rankLabel, "mrpHudRank", x + 7 * s, y + 27 * s, HUD_MUTED, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 end
 
+local displayedStamina
+
 local function drawStatus(client, s)
     local hp = math.Clamp(client:Health() / math.max(client:GetMaxHealth(), 1), 0, 1)
     local stamina = math.Clamp((client:GetLocalVar("stm", 100) or 100) / 100, 0, 1)
     local tired = client:GetLocalVar("mrpTired", false)
+
+    -- Сглаживается только отрисовка: серверное значение и игровая механика не меняются.
+    if (displayedStamina == nil) then
+        displayedStamina = stamina
+    else
+        local tau = stamina < displayedStamina and 0.12 or 0.16
+        local blend = 1 - math.exp(-math.max(FrameTime(), 0) / tau)
+        displayedStamina = Lerp(blend, displayedStamina, stamina)
+        displayedStamina = math.Clamp(displayedStamina, 0, 1)
+    end
 
     local x = math.floor(ScrW() * 0.027)
     local width = math.min(ScrW() * 0.152, 208 * s)
@@ -465,7 +494,7 @@ local function drawStatus(client, s)
     hudBar(x, healthY + 15 * s, width, barH, hp, healthColor)
 
     hudText("ВЫНОСЛИВОСТЬ", "mrpHudLabel", x, staminaY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-    hudBar(x, staminaY + 15 * s, width, barH, stamina, tired and HEALTH_WARN or STAMINA_COLOR)
+    hudBar(x, staminaY + 15 * s, width, barH, displayedStamina, tired and HEALTH_WARN or STAMINA_COLOR)
 
     hudText("ПРИСЕД", "mrpHudLabel", x, crouchY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 end
@@ -494,6 +523,13 @@ local function drawAmmo(client, s)
     local reserveW = surface.GetTextSize(reserveText)
     local groupRight = right - iconW - 7 * s
     local startX = groupRight - clipW - reserveW - 2 * s
+
+    -- Компактная подложка за числами и режимом огня, затухающая влево.
+    local fadeX = math.max(0, startX - 20 * s)
+    local fadeY = baseline - 31 * s
+    local fadeW = right - fadeX
+    local fadeH = 54 * s
+    drawHudFadeLeft(fadeX, fadeY, fadeW, fadeH, Color(10, 12, 12), 112)
 
     draw.SimpleText(clipText, "mrpHudAmmo", startX, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
     draw.SimpleText(reserveText, "mrpHudReserve", startX + clipW + 2 * s, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
