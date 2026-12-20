@@ -408,7 +408,21 @@ local rankLabels = {
     ["Капитан"] = "КАПИТАН",
     ["Майор"] = "МАЙОР",
     ["Подполковник"] = "ПОДПОЛКОВНИК",
-    ["Полковник"] = "ПОЛКОВНИК"
+    ["Полковник"] = "ПОЛКОВНИК",
+    ["Private"] = "РЯДОВОЙ",
+    ["Private First Class"] = "ЕФРЕЙТОР",
+    ["Corporal"] = "ЕФРЕЙТОР",
+    ["Junior Sergeant"] = "МЛ. СЕРЖАНТ",
+    ["Sergeant"] = "СЕРЖАНТ",
+    ["Senior Sergeant"] = "СТ. СЕРЖАНТ",
+    ["First Sergeant"] = "СТАРШИНА",
+    ["Warrant Officer"] = "ПРАПОРЩИК",
+    ["Lieutenant"] = "ЛЕЙТЕНАНТ",
+    ["Senior Lieutenant"] = "СТ. ЛЕЙТЕНАНТ",
+    ["Captain"] = "КАПИТАН",
+    ["Major"] = "МАЙОР",
+    ["Lieutenant Colonel"] = "ПОДПОЛКОВНИК",
+    ["Colonel"] = "ПОЛКОВНИК"
 }
 
 local function drawIdentity(client, character, s)
@@ -416,7 +430,7 @@ local function drawIdentity(client, character, s)
     local name = callsign != "" and callsign or tostring(M.Short(character) or "БОЕЦ")
     name = name:utf8upper()
     local rank = tostring(character:GetRank() or "")
-    local rankLabel = rankLabels[rank] or rank:utf8upper()
+    local rankLabel = rankLabels[rank] or (rank:find("%a") and "ЗВАНИЕ" or rank:utf8upper())
     local x = math.floor(ScrW() * 0.026)
     local y = math.floor(ScrH() * 0.146)
     local w = math.min(190 * s, ScrW() * 0.22)
