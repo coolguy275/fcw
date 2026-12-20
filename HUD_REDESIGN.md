@@ -1,87 +1,72 @@
-# HUD redesign: Tactical Field
+# HUD redesign — selected field-reference layout
 
-## Design goals
+## Принцип
 
-- Preserve gameplay data and Helix integration; this is a client-side visual refactor, not a balance change.
-- Keep the centre of the screen and weapon view unobstructed.
-- Establish three priorities: character identity and sector, health/stamina/armor state, then secondary location/time details.
-- Use faction color as a narrow identifier, not as the background for large areas.
-- Reuse the same dark surface, muted typography, thin border and restrained accent for the player nameplate, item hover, pickup progress and weapon selector.
+Главный визуальный референс — изображение, приложенное к задаче (1376×768). Реализация должна повторять его распределение зон и плотность, не копируя логотипы, уникальные ассеты, текстуры или графику чужой игры.
 
-## Reference principles
+Референс задаёт пять функциональных зон:
 
-Operation: Harsh Doorstop is a reference for broad tactical-HUD principles only. This design does not reproduce its layout or assets.
+1. Тонкий компас по центру у верхнего края.
+2. Небольшая полупрозрачная плашка позывного и короткого звания в верхней левой части.
+3. Две тонкие полосы HEALTH и STAMINA плюс строка CROUCH внизу слева.
+4. Короткая подсказка взаимодействия внизу по центру, только когда она нужна.
+5. Счётчик магазина/запаса, индикатор магазина и режим огня внизу справа.
 
-- [Steam Community gameplay capture — compass, objective markers and ammunition status](https://steamcommunity.com/app/736590): keep navigation readable and place small state indicators away from the centre.
-- [Steam Community screenshot gallery](https://steamcommunity.com/app/736590/screenshots/): preserve gameplay visibility and keep most overlays compact.
-- [Official roadmap](https://operationharshdoorstop.com/roadmap): the project explicitly lists reduced prominence for secondary HUD panels, outlined text for readability and ultrawide support as presentation goals.
-- [Official Steam page](https://store.steampowered.com/app/736590/): source for the game and its screenshot gallery.
+В основном HUD намеренно нет большой карточки, силуэта тела, показателей брони, координат, местности, даты, обводок панелей вокруг каждой шкалы, постоянных значков и дополнительной декоративной графики.
 
-## HUD specification
+## Точное распределение зон
 
-### Layout
+Все позиции нормализованы относительно размера экрана. Значения рассчитаны по выбранному кадру и служат базовыми пропорциями, а не жёсткими координатами.
 
-- **Compass:** horizontally centred at the top, approximately 24% of screen width, capped at 400 scaled pixels. A fixed centre pointer, faint frame and a short range of ticks make the current azimuth the anchor.
-- **Field panel:** bottom-left with 22 scaled-pixel inset. Base footprint is approximately 350 x 176 at 1080p scale; width is capped at 43% of the screen so ultrawide and narrow windows do not produce a large overlay.
-- **Identity header:** short character name at left, callsign at right; rank and role on the second line; sector and grid coordinates on the third.
-- **Status rows:** silhouette on the left, three compact rows on the right — health, stamina/fatigue, armor durability/availability.
-- **Secondary text:** date and in-game year in a low-contrast footer.
-- **Interaction overlays:** player nameplate, item inspection, hold-E progress and weapon selection use the same near-black panel and fine outline. Faction color is limited to a narrow strip. The weapon list sits to the right of centre so the reticle remains clear.
+- **Компасс:** центр по X; ширина около 30% экрана (примерно 413 px на 1376 px), тонкая линия примерно на 43 px от верхнего края. Направления расположены над рисками, текущий курс — одной строкой под ними, например E 084.
+- **Идентификатор:** левый отступ около 2.6% ширины, верх около 14.6% высоты; примерно 190×47 px при референсном разрешении. Две строки, без яркого акцента фракции.
+- **Статус:** левый отступ около 2.7%; метки начинаются примерно за 94 px до нижнего края. Длина полос около 15.2% ширины, высота около 5 px. Между HEALTH и STAMINA сохраняется плотный вертикальный шаг; CROUCH стоит третьей строкой.
+- **Подсказка взаимодействия:** центр по X, около 42 px от нижнего края. Текст сдержанный, без отдельной карточки и кольцевой графики.
+- **Боеприпасы:** привязка к правому нижнему углу с отступом около 2.6% ширины. Количество в магазине крупнее резерва; режим AUTO/SEMI находится отдельной строкой ниже.
+- **Выбор оружия:** появляется только при навигации по слотам/колесу. Компактный временный список стоит в нижней правой зоне, выше обычного счётчика боеприпасов, чтобы центр экрана и прицел оставались свободными.
 
-### Palette
+## Палитра
 
-| Token | Hex / RGBA | Use |
+| Элемент | Цвет | Назначение |
 | --- | --- | --- |
-| HUD_BG | #090D0C at 218 alpha | Main surface |
-| HUD_INNER | #101412 at 220 alpha | Identity header |
-| HUD_TEXT | #E7EAE0 | Primary text |
-| HUD_MUTED | #97A097 | Coordinates, metadata |
-| HUD_ACCENT | #CDAE6F | Compass pointer, callsign, interaction progress |
-| HP_OK | #A6BC8F | Stable health |
-| HP_MID | #D5AA5B | Caution health |
-| HP_LOW | #CC5B4D | Critical health / fatigue |
-| STM_COLOR | #C3B789 | Stamina |
-| ARMOR_COLOR | #8DABB1 | Armor condition |
-| HUD_HAIRLINE | white at 25 alpha | One-pixel separators and outlines |
+| Основной текст | #EFEFE7 | Метки, позывной, счётчик боеприпасов |
+| Вторичный текст | #C3C5BE | Звание и элементы компаса |
+| Нейтральная подложка | #0A0C0C с альфой 105–125 | Только там, где тексту нужна читаемость |
+| HEALTH | #53AB65 | Нормальное здоровье |
+| Предупреждение здоровья | #CFAA4B | Пониженное здоровье |
+| Критическое здоровье | #C45346 | Критическое здоровье |
+| STAMINA | #D2C05C | Выносливость |
+| Тонкие риски | белый/серый с низкой альфой | Только компас и контур информационной плашки |
 
-Faction color remains data-driven from M.sides[M.Side(client)].color, but only appears as a thin left edge. Status colors have a meaning and are not used decoratively.
+Не используется постоянный песочный/хаки акцент предыдущей версии. Яркий цвет зарезервирован для состояний шкал; панели не имеют заметной боковой полосы.
 
-### Typography and spacing
+## Шрифты и масштаб
 
-- Use the existing Roboto family, with four roles: primary 15px, secondary 11px, large value 24px, micro-label 9px at 1080p scale.
-- Scale by clamp(ScrH() / 1080, 0.8, 1.3); enforce font minimums to avoid unreadable labels at low render heights and avoid oversized HUD at 4K.
-- Keep 14 scaled pixels on the main panel's horizontal inset, 4px internal separation, and thin 1px rules.
-- Fit long role, location and callsign strings by measured font width, with an ellipsis rather than allowing text to escape the panel.
-- Maintain dark text backing with a subtle one-pixel shadow for contrast against bright scenery.
+Используется уже имеющийся Roboto. При 1376×768 ориентировочные размеры: позывной 17 px, ранг 11 px, статусные метки 12 px, значение магазина 30 px, резерв 19 px. Масштаб рассчитывается как clamp(ScrH() / 768, 0.8, 1.35). Длинные пользовательские строки обрезаются по измеренной ширине шрифта, с корректной обработкой UTF-8.
 
-### Motion and states
+Сокращения званий применяются только для известных стандартных значений (например, Сержант → SGT); неизвестное звание показывается исходным текстом. Первичная строка берётся из позывного персонажа, если он задан, иначе из краткого имени.
 
-- Health loss is reflected immediately; recovery fills over time at 0.65 fraction per second.
-- Critical health and depleted stamina use a slow, restrained alpha pulse, not a screen-wide flash.
-- The compass and ordinary bars remain static apart from the compass tape's movement with view yaw.
-- The player nameplate fades with math.Approach; the same visual treatment is used for item inspection and pickup progress.
-- When the character is dead, unselected, or a Helix menu is open, the main HUD stays hidden as it did before.
+## Игровые данные и совместимость
 
-## Implementation map
+- Здоровье: client:Health() / client:GetMaxHealth().
+- Выносливость и усталость: client:GetLocalVar("stm", 100), client:GetLocalVar("mrpTired", false).
+- Позывной и звание: character:GetCallsign(), character:GetRank(); имя для резервного отображения — M.Short(character).
+- Боеприпасы: Clip1(), GetPrimaryAmmoType(), client:GetAmmoCount(ammoType) активного оружия.
+- Режим стрельбы отображается, только если оружие сообщает Primary.Automatic. Автоматическое оружие помечается AUTO, неавтоматическое — SEMI.
+- Взаимодействие с предметом продолжает использовать текущий lookedItem(), удержание IN_USE, M.pickupTime и сетевое сообщение mrpPickup.
+- Логика переключения оружия, отправка команды mrpDraw, значения stm, обработка травм и серверная механика не менялись.
 
-- cl_plugin.lua
-  - PLUGIN:HUDPaint(): field panel, identity, status rows, injury silhouette and footer.
-  - drawCompass(): navigation tape and fixed bearing marker.
-  - createHudFonts() / hudScale(): typography and resolution scaling.
-  - drawFigure() / limbColor(): body-part injury state.
-  - mrpNameplate hook: player hover panel.
-  - PLUGIN:HUDPaintBackground(): item inspection overlay.
-  - mrpPickupProgress hook: hold-E progress.
-- sv_stamina.lua remains unchanged; its stm and mrpTired local variables continue to drive the visible state.
-- sh_health.lua remains unchanged; M.Limb() continues to provide body-part injury values.
-- cl_weaponselect.lua: compact, fading list of up to five nearby weapon/equipment choices; selection and network confirmation logic are unchanged.
+## Изменённые файлы
 
-## Acceptance checklist
+- cl_plugin.lua — компас, идентификатор, две статусные шкалы, crouch-строка, боеприпасы, компактный осмотр предмета и подсказка подбора.
+- cl_weaponselect.lua — временный список оружия в нижней правой зоне вместо дугового списка вокруг центра.
+- HUD_REDESIGN.md — это описание и чек-лист проверки.
 
-1. Test 1280x720, 1920x1080, 2560x1440 and 3440x1440; confirm the main panel stays inside the viewport and the HUD does not balloon on ultrawide.
-2. Test long and empty callsigns, long rank/role strings, absent area name, and a character with no equipped armor.
-3. Confirm health loss snaps immediately, healing animates, critical health is noticeable but not distracting, and fatigue is visible at zero stamina.
-4. Confirm main HUD is hidden without a character, while dead, and with Helix menus open.
-5. Check item inspection, player nameplate, and hold-E pickup prompt against daylight, dark interiors and busy combat scenes.
-6. Check the weapon selector while scrolling, pressing slot keys and confirming selection; verify it does not cover the crosshair.
-7. Run in Garry's Mod with Helix and inspect the client console. The connector edit has not been runtime-tested in a live game server.
+## Проверки перед слиянием
+
+1. Проверить 1280×720, 1376×768, 1920×1080, 2560×1440 и 3440×1440: положение зон, масштаб, выход за границы экрана.
+2. Проверить пустой/длинный позывной, стандартное и неизвестное звание, а также кириллицу в строках.
+3. Проверить активные оружия с магазином, без магазина, без типа патронов и с/без Primary.Automatic.
+4. Проверить истощение, низкое здоровье, открытое меню, смерть и отсутствие персонажа.
+5. Проверить наведённый предмет, удержание E и переключение/подтверждение оружия. Список выбора не должен перекрывать центральный прицел.
+6. Протестировать в запущенной Garry's Mod с Helix и проверить клиентскую консоль. Проверка через GitHub API сама по себе не подтверждает runtime-совместимость.
