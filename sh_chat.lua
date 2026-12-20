@@ -1,5 +1,4 @@
 local PLUGIN = PLUGIN
-local YELLOW = Color(235, 225, 110)
 
 local function icName(client)
     local c = client:GetCharacter()
@@ -123,7 +122,7 @@ function PLUGIN:InitializedChatClasses()
 end
 
 ix.command.Add("Mute", {
-    description = "Мьют OOC: игрок, минуты (0 = снять), причина",
+    description = "Мьют ООС: игрок, минуты (0 = снять), причина",
     OnCheckAccess = function(self, client) return client:IsAdmin() or ix.mrp.IsCmd(client) end,
     arguments = {ix.type.player, ix.type.number, bit.bor(ix.type.text, ix.type.optional)},
     OnRun = function(self, client, target, minutes, reason)
