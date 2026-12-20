@@ -530,7 +530,7 @@ local function drawAmmo(client, s)
     if (automatic != nil) then mode = automatic and "АВТО" or "ОДИНОЧНЫЙ" end
     local right = math.floor(ScrW() * 0.974)
     local baseline = ScrH() - math.floor(42 * s)
-    local iconW = math.floor(13 * s)
+    local iconW = math.floor(20 * s)
 
     surface.SetFont("mrpHudAmmo")
     local clipW = surface.GetTextSize(clipText)
@@ -549,30 +549,38 @@ local function drawAmmo(client, s)
     hudText(clipText, "mrpHudAmmo", startX, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
     hudText(reserveText, "mrpHudReserve", startX + clipW + 2 * s, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
 
-    -- Оригинальный силуэт магазина: чёткий контур и тонкая внутренняя риска, без внешнего ассета.
+    -- Оригинальная пиктограмма трёх патронов: читаемый силуэт без внешних ассетов.
     local iconX = right - iconW
-    local iconTop = baseline - 22 * s
-    local magazine = {
-        {x = iconX + 3 * s, y = iconTop},
-        {x = iconX + iconW - 1 * s, y = iconTop},
-        {x = iconX + iconW - 1 * s, y = iconTop + 15 * s},
-        {x = iconX + iconW - 4 * s, y = iconTop + 21 * s},
-        {x = iconX + 1 * s, y = iconTop + 21 * s},
-        {x = iconX + 1 * s, y = iconTop + 4 * s}
-    }
-    local outline = {}
-    for i, vertex in ipairs(magazine) do
-        outline[i] = {x = vertex.x + 1 * s, y = vertex.y + 1 * s}
+    local iconTop = baseline - 23 * s
+    draw.NoTexture()
+
+    local function drawCartridge(x, y, width, height, color)
+        local shape = {
+            {x = x + width * 0.5, y = y},
+            {x = x + width - 1 * s, y = y + 4 * s},
+            {x = x + width - 1 * s, y = y + height - 4 * s},
+            {x = x + width, y = y + height},
+            {x = x, y = y + height},
+            {x = x + 1 * s, y = y + height - 4 * s},
+            {x = x + 1 * s, y = y + 4 * s}
+        }
+        local shadow = {}
+        for i, vertex in ipairs(shape) do
+            shadow[i] = {x = vertex.x + 0.8 * s, y = vertex.y + 0.8 * s}
+        end
+
+        surface.SetDrawColor(0, 0, 0, 210)
+        surface.DrawPoly(shadow)
+        surface.SetDrawColor(color)
+        surface.DrawPoly(shape)
+        surface.SetDrawColor(55, 58, 53, 225)
+        surface.DrawLine(x + 1.5 * s, y + height - 4 * s, x + width - 1.5 * s, y + height - 4 * s)
     end
 
-    draw.NoTexture()
-    surface.SetDrawColor(0, 0, 0, 205)
-    surface.DrawPoly(outline)
-    surface.SetDrawColor(HUD_TEXT)
-    surface.DrawPoly(magazine)
-    surface.SetDrawColor(70, 72, 67, 210)
-    surface.DrawLine(iconX + 4 * s, iconTop + 5 * s, iconX + iconW - 3 * s, iconTop + 5 * s)
-    surface.DrawLine(iconX + 4 * s, iconTop + 8 * s, iconX + iconW - 3 * s, iconTop + 8 * s)
+    -- Небольшое смещение по высоте разделяет силуэты и сохраняет читаемость в масштабе HUD.
+    drawCartridge(iconX + 1 * s, iconTop + 3 * s, 6 * s, 18 * s, Color(184, 187, 178))
+    drawCartridge(iconX + 7 * s, iconTop, 6 * s, 21 * s, HUD_TEXT)
+    drawCartridge(iconX + 13 * s, iconTop + 3 * s, 6 * s, 18 * s, Color(184, 187, 178))
 
     if (mode) then
         mode = fitHudText(mode, "mrpHudRank", math.min(128 * s, ScrW() * 0.16))
