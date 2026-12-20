@@ -5,6 +5,10 @@ if (SERVER) then return end
 local FONT = "mrpChatText"
 local SMALL_FONT = "mrpChatSmall"
 local CHAT_GRADIENT_R = Material("vgui/gradient-r")
+local CHAT_BG = Color(5, 7, 8, 226)
+local CHAT_HEADER = Color(20, 23, 22, 225)
+local CHAT_EDGE = Color(175, 181, 172, 82)
+local CHAT_RULE = Color(175, 181, 172, 62)
 local SKINNED = setmetatable({}, {__mode = "k"})
 local nextScan = 0
 
@@ -45,11 +49,11 @@ local function stylePanel(panel)
         if (panel.SetCursorColor) then panel:SetCursorColor(Color(238, 238, 232)) end
         if (panel.SetHighlightColor) then panel:SetHighlightColor(Color(105, 105, 99, 150)) end
         panel.Paint = function(self, w, h)
-            surface.SetDrawColor(10, 11, 11, 245)
+            surface.SetDrawColor(5, 7, 8, 238)
             surface.DrawRect(0, 0, w, h)
-            surface.SetDrawColor(155, 155, 145, 180)
+            surface.SetDrawColor(150, 157, 148, 105)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
-            self:DrawTextEntryText(Color(238, 238, 232), Color(120, 120, 110), Color(238, 238, 232))
+            self:DrawTextEntryText(Color(239, 239, 231), Color(120, 125, 116), Color(239, 239, 231))
         end
     elseif (firstTime and (class == "dlabel" or class == "ixlabel")) then
         if (panel.SetFont) then panel:SetFont(SMALL_FONT) end
@@ -74,8 +78,8 @@ local function stylePanel(panel)
                 surface.DrawRect(0, 0, w, h)
             end
             if (self.GetToggle and self:GetToggle()) then
-                surface.SetDrawColor(190, 190, 178, 170)
-                surface.DrawRect(0, h - 2, w, 2)
+                surface.SetDrawColor(185, 190, 180, 118)
+                surface.DrawRect(0, h - 1, w, 1)
             end
         end
     elseif (firstTime and (class == "dpanel" or class == "dscrollpanel" or class == "dlistlayout")) then
@@ -139,7 +143,8 @@ local function styleChat()
     local s = math.Clamp(ScrH() / 768, 0.8, 1.35)
     local width = math.min(math.floor(630 * s), math.floor(ScrW() * 0.48))
     local height = math.min(math.floor(190 * s), math.floor(ScrH() * 0.34))
-    local x = math.floor(ScrW() * 0.02)
+    -- Левая кромка чата выровнена по статусному блоку HUD.
+    local x = math.floor(ScrW() * 0.027)
     local y = ScrH() - height - math.floor(112 * s)
 
     if (panel.mrpChatLayoutW != ScrW() or panel.mrpChatLayoutH != ScrH()
@@ -156,27 +161,29 @@ local function styleChat()
         panel.mrpChatPainted = true
         panel:SetPaintBackground(false)
         panel.Paint = function(_, w, h)
-            -- Компактная тёмная панель: отдельная шапка, история, ряд каналов и поле ввода.
+            -- Чёрно-графитовая основа, как у HUD: плотная подложка для истории,
+            -- спокойная градиентная шапка и тонкие нейтральные разделители.
             -- Не меняем видимость/фокус панели и не вмешиваемся в штатную обработку ввода.
             local scale = math.Clamp(ScrH() / 768, 0.8, 1.35)
             local headerH = math.max(20, math.floor(23 * scale))
             local channelsY = h - math.floor(54 * scale)
             local inputY = h - math.floor(30 * scale)
 
-            surface.SetDrawColor(5, 6, 6, 210)
+            surface.SetDrawColor(CHAT_BG)
             surface.DrawRect(0, 0, w, h)
 
             surface.SetMaterial(CHAT_GRADIENT_R)
-            surface.SetDrawColor(35, 36, 34, 185)
+            surface.SetDrawColor(CHAT_HEADER)
             surface.DrawTexturedRect(0, 0, w, headerH)
 
-            -- Тонкие разделители организуют сообщения, каналы и ввод без светлых карточек.
-            surface.SetDrawColor(175, 175, 164, 70)
+            -- Едва заметная верхняя линия и разделители повторяют тонкую геометрию HUD.
+            surface.SetDrawColor(CHAT_EDGE)
+            surface.DrawRect(0, 0, w, 1)
+            surface.SetDrawColor(CHAT_RULE)
             surface.DrawLine(0, channelsY, w, channelsY)
-            surface.SetDrawColor(175, 175, 164, 95)
             surface.DrawLine(0, inputY, w, inputY)
 
-            surface.SetDrawColor(190, 190, 178, 115)
+            surface.SetDrawColor(CHAT_EDGE)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
         end
     end
