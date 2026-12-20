@@ -102,12 +102,25 @@ local function findChatPanel(panel, depth)
     end
 end
 
+local function findPanelInValue(value, depth, visited)
+    if (depth > 3 or value == nil) then return nil end
+    if (IsValid(value) and value.GetChildren and hasTextEntry(value)) then return value end
+    if (!istable(value) or visited[value]) then return nil end
+
+    visited[value] = true
+    for _, child in pairs(value) do
+        local found = findPanelInValue(child, depth + 1, visited)
+        if (found) then return found end
+    end
+end
+
 local function styleChat()
     local panel = IsValid(ix.gui.chat) and ix.gui.chat or nil
 
-    -- CustomChat имеет собственную оболочку; находим её только по имени/классу и наличию ввода.
+    -- Сначала ищем именованную оболочку, затем панель, опубликованную самим CustomChat.
     if (!IsValid(panel)) then
         panel = findChatPanel(vgui.GetWorldPanel(), 0)
+            or (CustomChat and findPanelInValue(CustomChat, 0, {}))
     end
     if (!IsValid(panel)) then return end
 
@@ -117,7 +130,9 @@ local function styleChat()
     local x = math.floor(ScrW() * 0.02)
     local y = ScrH() - height - math.floor(112 * s)
 
-    if (panel.mrpChatLayoutW != ScrW() or panel.mrpChatLayoutH != ScrH()) then
+    if (panel.mrpChatLayoutW != ScrW() or panel.mrpChatLayoutH != ScrH()
+        or panel:GetWide() != width or panel:GetTall() != height
+        or panel:GetX() != x or panel:GetY() != y) then
         panel:SetSize(width, height)
         panel:SetPos(x, y)
         panel.mrpChatLayoutW, panel.mrpChatLayoutH = ScrW(), ScrH()
