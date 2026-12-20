@@ -62,7 +62,7 @@ local function stylePanel(panel)
                 surface.SetDrawColor(255, 255, 255, 18)
                 surface.DrawRect(0, 0, w, h)
             end
-            if (self:GetToggle and self:GetToggle()) then
+            if (self.GetToggle and self:GetToggle()) then
                 surface.SetDrawColor(190, 190, 178, 170)
                 surface.DrawRect(0, h - 2, w, 2)
             end
@@ -124,6 +124,8 @@ local function styleChat()
         panel.mrpChatLayoutW, panel.mrpChatLayoutH = ScrW(), ScrH()
     end
 
+    stylePanel(panel)
+
     if (!panel.mrpChatPainted) then
         panel.mrpChatPainted = true
         panel:SetPaintBackground(false)
@@ -137,8 +139,6 @@ local function styleChat()
             surface.DrawOutlinedRect(0, 0, w, h, 1)
         end
     end
-
-    stylePanel(panel)
 end
 
 hook.Add("Think", "mrpChatVisualStyle", function()
