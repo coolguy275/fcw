@@ -336,8 +336,10 @@ local function fitHudText(text, font, maxWidth)
     if (surface.GetTextSize(text) <= maxWidth) then return text end
 
     local suffix = "…"
-    while (#text > 0) do
-        text = string.sub(text, 1, #text - 1)
+    local length = utf8.len(text) or #text
+    while (length > 0) do
+        length = length - 1
+        text = utf8.sub(text, 1, length)
         if (surface.GetTextSize(text .. suffix) <= maxWidth) then return text .. suffix end
     end
 
