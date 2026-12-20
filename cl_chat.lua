@@ -74,7 +74,6 @@ local function stylePanel(panel)
         if (panel.SetVerticalScrollbarEnabled) then panel:SetVerticalScrollbarEnabled(true) end
         if (panel.SetFontInternal) then panel:SetFontInternal(FONT) end
     end
-    end
 
     for _, child in ipairs(panel:GetChildren() or {}) do
         stylePanel(child)
