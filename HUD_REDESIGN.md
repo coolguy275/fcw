@@ -6,7 +6,7 @@
 - Keep the centre of the screen and weapon view unobstructed.
 - Establish three priorities: character identity and sector, health/stamina/armor state, then secondary location/time details.
 - Use faction color as a narrow identifier, not as the background for large areas.
-- Reuse the same dark surface, muted typography, thin border and restrained accent for the player nameplate, item hover and pickup progress.
+- Reuse the same dark surface, muted typography, thin border and restrained accent for the player nameplate, item hover, pickup progress and weapon selector.
 
 ## Reference principles
 
@@ -26,7 +26,7 @@ Operation: Harsh Doorstop is a reference for broad tactical-HUD principles only.
 - **Identity header:** short character name at left, callsign at right; rank and role on the second line; sector and grid coordinates on the third.
 - **Status rows:** silhouette on the left, three compact rows on the right — health, stamina/fatigue, armor durability/availability.
 - **Secondary text:** date and in-game year in a low-contrast footer.
-- **Interaction overlays:** player nameplate, item inspection and hold-E progress use the same near-black panel and fine outline. Faction color is limited to a narrow strip.
+- **Interaction overlays:** player nameplate, item inspection, hold-E progress and weapon selection use the same near-black panel and fine outline. Faction color is limited to a narrow strip. The weapon list sits to the right of centre so the reticle remains clear.
 
 ### Palette
 
@@ -74,6 +74,7 @@ Faction color remains data-driven from M.sides[M.Side(client)].color, but only a
   - mrpPickupProgress hook: hold-E progress.
 - sv_stamina.lua remains unchanged; its stm and mrpTired local variables continue to drive the visible state.
 - sh_health.lua remains unchanged; M.Limb() continues to provide body-part injury values.
+- cl_weaponselect.lua: compact, fading list of up to five nearby weapon/equipment choices; selection and network confirmation logic are unchanged.
 
 ## Acceptance checklist
 
@@ -82,4 +83,5 @@ Faction color remains data-driven from M.sides[M.Side(client)].color, but only a
 3. Confirm health loss snaps immediately, healing animates, critical health is noticeable but not distracting, and fatigue is visible at zero stamina.
 4. Confirm main HUD is hidden without a character, while dead, and with Helix menus open.
 5. Check item inspection, player nameplate, and hold-E pickup prompt against daylight, dark interiors and busy combat scenes.
-6. Run in Garry's Mod with Helix and inspect the client console. The connector edit has not been runtime-tested in a live game server.
+6. Check the weapon selector while scrolling, pressing slot keys and confirming selection; verify it does not cover the crosshair.
+7. Run in Garry's Mod with Helix and inspect the client console. The connector edit has not been runtime-tested in a live game server.
