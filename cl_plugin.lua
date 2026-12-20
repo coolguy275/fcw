@@ -493,20 +493,29 @@ local CROUCH_BODY = {
     {x = 16.0, y = 13.0}, {x = 12.2, y = 16.2}, {x = 7.0, y = 15.2},
     {x = 4.0, y = 11.6}, {x = 3.4, y = 8.6}
 }
-local CROUCH_ARM = {
-    {x = 11.0, y = 7.8}, {x = 15.5, y = 8.8}, {x = 20.7, y = 11.4},
-    {x = 21.7, y = 13.4}, {x = 20.0, y = 14.8}, {x = 17.8, y = 12.9},
-    {x = 13.6, y = 11.3}, {x = 10.0, y = 10.0}
+-- Convex sub-shapes keep surface.DrawPoly reliable in the Source UI renderer.
+local CROUCH_ARM_UPPER = {
+    {x = 11.0, y = 7.8}, {x = 15.0, y = 8.8}, {x = 19.0, y = 11.0},
+    {x = 17.8, y = 13.0}, {x = 14.0, y = 11.5}
 }
-local CROUCH_REAR_LEG = {
-    {x = 7.2, y = 13.8}, {x = 11.0, y = 15.7}, {x = 8.0, y = 19.0},
-    {x = 6.2, y = 23.0}, {x = 2.7, y = 23.0}, {x = 3.3, y = 20.0},
-    {x = 5.1, y = 16.8}
+local CROUCH_ARM_FORE = {
+    {x = 17.0, y = 11.0}, {x = 20.0, y = 11.5}, {x = 22.0, y = 13.3},
+    {x = 20.5, y = 15.0}, {x = 18.0, y = 13.5}
 }
-local CROUCH_FRONT_LEG = {
+local CROUCH_REAR_THIGH = {
+    {x = 7.2, y = 13.8}, {x = 11.0, y = 15.7}, {x = 8.0, y = 19.0}, {x = 5.0, y = 17.4}
+}
+local CROUCH_REAR_SHIN = {
+    {x = 5.0, y = 17.0}, {x = 8.0, y = 18.5}, {x = 6.0, y = 23.0},
+    {x = 2.5, y = 23.0}, {x = 3.0, y = 20.0}
+}
+local CROUCH_FRONT_THIGH = {
     {x = 12.0, y = 14.8}, {x = 16.0, y = 15.7}, {x = 19.1, y = 18.5},
-    {x = 21.1, y = 22.6}, {x = 18.0, y = 23.6}, {x = 15.6, y = 20.0},
-    {x = 11.8, y = 18.2}
+    {x = 15.8, y = 19.5}, {x = 11.8, y = 18.2}
+}
+local CROUCH_FRONT_SHIN = {
+    {x = 17.7, y = 17.5}, {x = 20.5, y = 18.0}, {x = 22.3, y = 22.0},
+    {x = 21.0, y = 24.0}, {x = 18.0, y = 23.0}
 }
 
 local function drawCrouchIcon(x, y, s)
@@ -520,10 +529,13 @@ local function drawCrouchIcon(x, y, s)
 
     draw.NoTexture()
     surface.SetDrawColor(HUD_TEXT)
-    drawShape(CROUCH_REAR_LEG)
-    drawShape(CROUCH_FRONT_LEG)
+    drawShape(CROUCH_REAR_THIGH)
+    drawShape(CROUCH_REAR_SHIN)
+    drawShape(CROUCH_FRONT_THIGH)
+    drawShape(CROUCH_FRONT_SHIN)
     drawShape(CROUCH_BODY)
-    drawShape(CROUCH_ARM)
+    drawShape(CROUCH_ARM_UPPER)
+    drawShape(CROUCH_ARM_FORE)
     drawShape(CROUCH_HEAD)
 end
 
