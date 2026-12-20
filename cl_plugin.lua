@@ -220,9 +220,9 @@ function PLUGIN:PostDrawOpaqueRenderables(_, bSkybox)
     end
 end
 
--- ===== Плашка игрока при наведении (вместо подсказки Helix) =====
-surface.CreateFont("mrpName", {font = "Roboto", size = math.max(18, ScreenScale(7)), weight = 800, extended = true})
-surface.CreateFont("mrpDesc", {font = "Roboto", size = math.max(15, ScreenScale(5.5)), weight = 500, extended = true})
+-- ===== Плашка игрока при наведении =====
+surface.CreateFont("mrpName", {font = "Roboto", size = math.max(16, ScreenScale(6)), weight = 700, extended = true, antialias = true})
+surface.CreateFont("mrpDesc", {font = "Roboto", size = math.max(13, ScreenScale(4.5)), weight = 500, extended = true, antialias = true})
 
 local plate, plateAlpha, plateText, plateMarkup = nil, 0, nil, nil
 
@@ -235,17 +235,15 @@ hook.Add("HUDPaint", "mrpNameplate", function()
         and !target:GetNoDraw() and target:GetPos():DistToSqr(client:GetPos()) <= M.infoDistance ^ 2
 
     if (visible) then
-        local description = target:GetCharacter():GetDescription()
+        local description = tostring(target:GetCharacter():GetDescription() or "")
 
-        -- разметка текста пересчитывается только при смене описания
-        if (plateText != description) then
+        if (plateText != description or !plateMarkup) then
             plateText = description
-            plateMarkup = markup.Parse("<font=mrpDesc><color=235,235,235>" .. markup.Escape(description) .. "</color></font>",
-                math.min(620, ScrW() * 0.5))
+            plateMarkup = markup.Parse("<font=mrpDesc><color=225,230,222>" .. markup.Escape(description) .. "</color></font>",
+                math.min(540, ScrW() * 0.46))
         end
 
         plate = {
-            -- незнакомого видно только по описанию
             target = target,
             name = M.Knows(client, target) and M.FullName(target) or nil,
             text = plateMarkup
@@ -255,98 +253,107 @@ hook.Add("HUDPaint", "mrpNameplate", function()
     plateAlpha = math.Approach(plateAlpha, visible and 1 or 0, FrameTime() * 5)
     if (plateAlpha <= 0 or !plate) then return end
 
-    surface.SetFont("mrpName")
-    local x, y = ScrW() / 2, ScrH() * 0.6
+    local s = math.Clamp(ScrH() / 1080, 0.8, 1.3)
+    local x, y = ScrW() / 2, ScrH() * 0.60
     local nameHeight = 0
 
     surface.SetAlphaMultiplier(plateAlpha)
 
     if (plate.name) then
+        surface.SetFont("mrpName")
         local nameWidth
         nameWidth, nameHeight = surface.GetTextSize(plate.name)
         local side = M.sides[M.Side(plate.target)]
-        local c = side and side.color or Color(175, 32, 32)
-        surface.SetDrawColor(c.r * 0.7, c.g * 0.7, c.b * 0.7, 225)
-        surface.DrawRect(x - (nameWidth + 28) / 2, y, nameWidth + 28, nameHeight + 8)
-        surface.SetDrawColor(c.r, c.g, c.b, 255)
-        surface.DrawRect(x - (nameWidth + 28) / 2, y, 4, nameHeight + 8)
-        draw.SimpleText(plate.name, "mrpName", x, y + 4, color_white, TEXT_ALIGN_CENTER)
-        nameHeight = nameHeight + 3
+        local accent = side and side.color or Color(174, 177, 160)
+        local boxW, boxH = nameWidth + 26 * s, nameHeight + 10 * s
+        local boxX, boxY = x - boxW / 2, y
+
+        surface.SetDrawColor(9, 13, 12, 225)
+        surface.DrawRect(boxX, boxY, boxW, boxH)
+        surface.SetDrawColor(accent.r, accent.g, accent.b, 235)
+        surface.DrawRect(boxX, boxY, math.max(2, 3 * s), boxH)
+        surface.SetDrawColor(255, 255, 255, 24)
+        surface.DrawOutlinedRect(boxX, boxY, boxW, boxH, 1)
+        draw.SimpleText(plate.name, "mrpName", x, boxY + boxH / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        nameHeight = boxH
     end
 
-    local dw, dh = plate.text:GetWidth() + 24, plate.text:GetHeight() + 10
-    local dy = y + nameHeight + 8
-    surface.SetDrawColor(10, 10, 10, 190)
+    local textW, textH = plate.text:GetWidth(), plate.text:GetHeight()
+    local dw, dh = math.min(textW + 22 * s, ScrW() * 0.5), textH + 12 * s
+    local dy = y + nameHeight + 5 * s
+
+    surface.SetDrawColor(9, 13, 12, 210)
     surface.DrawRect(x - dw / 2, dy, dw, dh)
-    plate.text:Draw(x - plate.text:GetWidth() / 2, dy + 5, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, 255 * plateAlpha)
+    surface.SetDrawColor(255, 255, 255, 22)
+    surface.DrawOutlinedRect(x - dw / 2, dy, dw, dh, 1)
+    plate.text:Draw(x - textW / 2, dy + 6 * s, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, 255 * plateAlpha)
     surface.SetAlphaMultiplier(1)
 end)
 
--- ===== HUD: угловая панель с сегментными шкалами и компасная лента =====
+-- ===== HUD: компактная полевая панель и компас =====
 function PLUGIN:ShouldHideBars()
     return true
 end
 
-local function hudScale() return math.Clamp(ScrH() / 1080, 0.75, 2.5) end
+-- Масштаб остаётся умеренным на 720p и не раздувает элементы на 4K.
+local function hudScale()
+    return math.Clamp(ScrH() / 1080, 0.8, 1.3)
+end
 
 local function createHudFonts()
     local s = hudScale()
-    surface.CreateFont("mrpHud", {font = "Roboto", size = math.floor(16 * s + 0.5), weight = 600, extended = true, antialias = true})
-    surface.CreateFont("mrpHudSm", {font = "Roboto", size = math.floor(12 * s + 0.5), weight = 700, extended = true, antialias = true})
-    surface.CreateFont("mrpHudNum", {font = "Roboto", size = math.floor(26 * s + 0.5), weight = 800, extended = true, antialias = true})
+    surface.CreateFont("mrpHud", {font = "Roboto", size = math.max(12, math.floor(15 * s + 0.5)), weight = 600, extended = true, antialias = true})
+    surface.CreateFont("mrpHudSm", {font = "Roboto", size = math.max(10, math.floor(11 * s + 0.5)), weight = 500, extended = true, antialias = true})
+    surface.CreateFont("mrpHudNum", {font = "Roboto", size = math.max(19, math.floor(24 * s + 0.5)), weight = 800, extended = true, antialias = true})
+    surface.CreateFont("mrpHudLabel", {font = "Roboto", size = math.max(8, math.floor(9 * s + 0.5)), weight = 700, extended = true, antialias = true})
 end
 
 createHudFonts()
 hook.Add("OnScreenSizeChanged", "mrpHudFonts", createHudFonts)
 
-local HP_OK, HP_MID, HP_LOW = Color(120, 200, 90), Color(230, 170, 50), Color(215, 55, 45)
-local STM_COLOR, STM_TIRED = Color(214, 190, 120), Color(120, 120, 120)
-local PANEL_BG, PANEL_EDGE = Color(10, 12, 10, 175), Color(255, 255, 255, 28)
-local DIM = Color(255, 255, 255, 120)
-local SHADOW = Color(0, 0, 0, 200)
-local ARMOR_COLOR = Color(150, 175, 195)
+local HUD_BG = Color(9, 13, 12, 218)
+local HUD_INNER = Color(16, 20, 18, 220)
+local HUD_TEXT = Color(231, 234, 224)
+local HUD_MUTED = Color(151, 160, 151)
+local HUD_HAIRLINE = Color(255, 255, 255, 25)
+local HUD_ACCENT = Color(205, 174, 111)
+local HP_OK = Color(166, 188, 143)
+local HP_MID = Color(213, 170, 91)
+local HP_LOW = Color(204, 91, 77)
+local STM_COLOR = Color(195, 183, 137)
+local ARMOR_COLOR = Color(141, 171, 177)
+local HUD_SHADOW = Color(0, 0, 0, 190)
 
--- прямоугольник со срезанным верхним левым и нижним правым углом
-local function cutPanel(x, y, w, h, c, color)
-    draw.NoTexture()
-    surface.SetDrawColor(color)
-    surface.DrawPoly({
-        {x = x + c, y = y}, {x = x + w, y = y}, {x = x + w, y = y + h - c},
-        {x = x + w - c, y = y + h}, {x = x, y = y + h}, {x = x, y = y + c}
-    })
+local function hudText(text, font, x, y, color, ax, ay)
+    draw.SimpleText(text, font, x + 1, y + 1, HUD_SHADOW, ax or TEXT_ALIGN_LEFT, ay or TEXT_ALIGN_CENTER)
+    draw.SimpleText(text, font, x, y, color or HUD_TEXT, ax or TEXT_ALIGN_LEFT, ay or TEXT_ALIGN_CENTER)
 end
 
--- косая шкала (параллелограмм): подложка, заливка, засечки четвертей
-local function slantBar(x, y, w, h, fraction, color, back, ticks)
-    local sl = math.floor(h * 0.7)
-    local fw = w * math.Clamp(fraction, 0, 1)
+local function hudBar(x, y, w, h, fraction, color, pulse)
+    fraction = math.Clamp(tonumber(fraction) or 0, 0, 1)
+    surface.SetDrawColor(255, 255, 255, 25)
+    surface.DrawRect(x, y, w, h)
 
-    draw.NoTexture()
-    surface.SetDrawColor(back)
-    surface.DrawPoly({{x = x + sl, y = y}, {x = x + w + sl, y = y}, {x = x + w, y = y + h}, {x = x, y = y + h}})
-
-    if (fw > 0) then
-        surface.SetDrawColor(color)
-        surface.DrawPoly({{x = x + sl, y = y}, {x = x + fw + sl, y = y}, {x = x + fw, y = y + h}, {x = x, y = y + h}})
+    if (fraction > 0) then
+        surface.SetDrawColor(color.r, color.g, color.b, (color.a or 255) * (pulse or 1))
+        surface.DrawRect(x, y, math.max(1, math.floor(w * fraction)), h)
     end
 
-    if (ticks) then
-        surface.SetDrawColor(0, 0, 0, 170)
-        for i = 1, 3 do
-            local tx = x + w * i / 4
-            surface.DrawLine(tx + sl, y, tx, y + h)
-        end
+    -- Тихие деления помогают оценить остаток, не превращая шкалу в декор.
+    surface.SetDrawColor(9, 13, 12, 145)
+    for i = 1, 3 do
+        local tx = x + math.floor(w * i / 4)
+        surface.DrawRect(tx, y, math.max(1, math.floor(h * 0.35)), h)
     end
 end
 
--- цвет части тела по её состоянию (0-100)
 local function limbColor(value)
-    if (value >= 70) then return Color(205, 225, 195, 235) end
-    if (value >= 30) then return Color(235, 175, 55, 240) end
-    return Color(220, 55, 45, 245)
+    if (value >= 70) then return Color(174, 188, 171, 235) end
+    if (value >= 30) then return Color(215, 170, 88, 245) end
+    return Color(204, 85, 72, 250)
 end
 
--- силуэт бойца: каждая часть тела окрашена по ранениям
+-- Упрощённая схема травм: нейтральное состояние по умолчанию, цвет меняется только при повреждении.
 local function drawFigure(x, y, k, character, hpNow)
     local parts = {
         {"head", 15, 0, 14, 14}, {"torso", 11, 16, 22, 28},
@@ -354,59 +361,59 @@ local function drawFigure(x, y, k, character, hpNow)
         {"lleg", 11, 46, 10, 30}, {"rleg", 23, 46, 10, 30}
     }
 
-    for _, p in ipairs(parts) do
-        local value = p[1] == "torso" and hpNow * 100 or M.Limb(character, p[1])
-        local px, py, pw, ph = x + p[2] * k, y + p[3] * k, p[4] * k, p[5] * k
+    for _, part in ipairs(parts) do
+        local value = part[1] == "torso" and hpNow * 100 or M.Limb(character, part[1])
+        local px, py = x + part[2] * k, y + part[3] * k
+        local pw, ph = part[4] * k, part[5] * k
 
-        surface.SetDrawColor(0, 0, 0, 200)
+        surface.SetDrawColor(0, 0, 0, 190)
         surface.DrawRect(px - 1, py - 1, pw + 2, ph + 2)
         surface.SetDrawColor(limbColor(value))
         surface.DrawRect(px, py, pw, ph)
     end
 end
 
-local function shadowText(text, font, x, y, color, ax, ay)
-    draw.SimpleText(text, font, x + 1, y + 1, SHADOW, ax or TEXT_ALIGN_LEFT, ay or TEXT_ALIGN_CENTER)
-    draw.SimpleText(text, font, x, y, color or color_white, ax or TEXT_ALIGN_LEFT, ay or TEXT_ALIGN_CENTER)
-end
-
 local cardinals = {[0] = "С", [45] = "СВ", [90] = "В", [135] = "ЮВ", [180] = "Ю", [225] = "ЮЗ", [270] = "З", [315] = "СЗ"}
 
--- компасная лента сверху экрана
 local function drawCompass(client, s)
     local bearing = (90 - client:EyeAngles().y) % 360
-    local w, h = math.floor(ScrW() * 0.28), math.floor(26 * s)
-    local cx, top = ScrW() / 2, math.floor(18 * s)
-    local span = 120 -- градусов в ленте
+    local w = math.Clamp(ScrW() * 0.24, 280 * s, 400 * s)
+    local h = math.floor(25 * s)
+    local cx, top = ScrW() / 2, math.floor(16 * s)
+    local span = 100
     local perDeg = w / span
+    local x0 = cx - w / 2
 
-    surface.SetDrawColor(10, 12, 10, 120)
-    surface.DrawRect(cx - w / 2, top, w, h)
+    surface.SetDrawColor(9, 13, 12, 175)
+    surface.DrawRect(x0, top, w, h)
+    surface.SetDrawColor(255, 255, 255, 24)
+    surface.DrawOutlinedRect(x0, top, w, h, 1)
 
     local first = math.ceil((bearing - span / 2) / 5) * 5
-
     for deg = first, bearing + span / 2, 5 do
         local x = cx + (deg - bearing) * perDeg
         local d = deg % 360
-        local fade = 1 - math.abs(x - cx) / (w / 2)
-        local big = d % 15 == 0
+        local fade = math.Clamp(1 - math.abs(x - cx) / (w / 2), 0, 1)
+        local major = d % 15 == 0
+        local tickH = major and math.floor(8 * s) or math.floor(4 * s)
 
-        surface.SetDrawColor(255, 255, 255, 190 * fade * (big and 1 or 0.55))
-        surface.DrawRect(math.floor(x), top + h - (big and math.floor(9 * s) or math.floor(5 * s)), 1, big and math.floor(9 * s) or math.floor(5 * s))
+        surface.SetDrawColor(221, 225, 214, 175 * fade * (major and 1 or 0.6))
+        surface.DrawRect(math.floor(x), top + h - tickH, math.max(1, math.floor(s)), tickH)
 
         if (cardinals[d]) then
-            draw.SimpleText(cardinals[d], "mrpHudSm", x, top + h * 0.38, Color(255, 255, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(cardinals[d], "mrpHudSm", x, top + h * 0.35, Color(231, 234, 224, 250 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         elseif (d % 30 == 0) then
-            draw.SimpleText(d, "mrpHudSm", x, top + h * 0.38, Color(255, 255, 255, 120 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(d, "mrpHudLabel", x, top + h * 0.35, Color(190, 197, 187, 190 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
     end
 
-    -- указатель и текущий азимут
-    local ptr = math.floor(5 * s)
+    -- Один неподвижный указатель задаёт центр чтения компаса.
+    local ptr = math.max(3, math.floor(4 * s))
     draw.NoTexture()
-    surface.SetDrawColor(225, 70, 55)
-    surface.DrawPoly({{x = cx - ptr, y = top - ptr}, {x = cx + ptr, y = top - ptr}, {x = cx, y = top}})
-    shadowText(string.format("%03d°", math.floor(bearing)), "mrpHudSm", cx, top + h + math.floor(9 * s), DIM, TEXT_ALIGN_CENTER)
+    surface.SetDrawColor(HUD_ACCENT)
+    surface.DrawPoly({{x = cx - ptr, y = top - 1}, {x = cx + ptr, y = top - 1}, {x = cx, y = top + ptr}})
+
+    hudText(string.format("%03d°", math.floor(bearing)), "mrpHudLabel", cx, top + h + 8 * s, HUD_ACCENT, TEXT_ALIGN_CENTER)
 end
 
 local hpShown, dateText, dateNext = nil, "", 0
@@ -414,96 +421,106 @@ local hpShown, dateText, dateNext = nil, "", 0
 function PLUGIN:HUDPaint()
     local client = LocalPlayer()
     local character = client:GetCharacter()
-    if (!character or !client:Alive() or IsValid(ix.gui.menu) or IsValid(ix.gui.mrpMenu)) then hpShown = nil return end
+    if (!character or !client:Alive() or IsValid(ix.gui.menu) or IsValid(ix.gui.mrpMenu)) then
+        hpShown = nil
+        return
+    end
 
-    -- шкала здоровья плавно догоняет значение при лечении
-    local hpNow = client:Health() / math.max(client:GetMaxHealth(), 1)
-    hpShown = math.Approach(hpShown or hpNow, hpNow, FrameTime() * 0.5)
+    local hpNow = math.Clamp(client:Health() / math.max(client:GetMaxHealth(), 1), 0, 1)
+    -- Урон показывается сразу, лечение — с коротким плавным заполнением.
+    if (!hpShown or hpNow < hpShown) then
+        hpShown = hpNow
+    else
+        hpShown = math.Approach(hpShown, hpNow, FrameTime() * 0.65)
+    end
 
     local s = hudScale()
     local side = M.sides[M.Side(client)]
-    local accent = side and side.color or Color(200, 200, 200)
-    local stamina = client:GetLocalVar("stm", 100) / 100
+    local factionColor = side and side.color or Color(184, 187, 174)
+    local stamina = math.Clamp((client:GetLocalVar("stm", 100) or 100) / 100, 0, 1)
     local tired = client:GetLocalVar("mrpTired", false)
-    local vest = character:GetInventory() and M.Equipped(character:GetInventory()).body
+    local inventory = character:GetInventory()
+    local vest = inventory and M.Equipped(inventory).body
 
     drawCompass(client, s)
 
     local position = client:GetPos()
     local area = client.GetArea and client:GetArea()
+    if (!area or area == "") then area = "Местность" end
 
     if (dateNext < CurTime()) then
         dateNext = CurTime() + 1
-        dateText = os.date("%H:%M:%S  %d/%m/") .. (M.year or os.date("%Y"))
+        dateText = os.date("%H:%M  %d/%m") .. " · " .. tostring(M.year or os.date("%Y"))
     end
 
-    local callsign = character:GetCallsign()
-    local who = {M.Short(character), character:GetRank()}
-    if (callsign and callsign != "") then who[#who + 1] = '«' .. callsign .. '»' end
+    local shortName = tostring(M.Short(character) or "Боец")
+    local rank = tostring(character:GetRank() or "Без звания")
+    local duty = tostring(character:GetPosition() or "Стрелок")
+    local callsign = tostring(character:GetCallsign() or "")
+    local grid = string.format("GRID %d:%d", math.floor((position.x + 16384) / 1024), math.floor((position.y + 16384) / 1024))
+    local roleLine = rank .. "  ·  " .. duty
 
-    local lineA = table.concat(who, "  ·  ")
-    local lineB = string.format("%s  ·  %d:%d", (area and area != "") and area or "Местность",
-        math.floor((position.x + 16384) / 1024), math.floor((position.y + 16384) / 1024))
-    local lineC = character:GetPosition() .. "  ·  " .. dateText
+    local w = math.min(math.max(350 * s, 280), ScrW() * 0.43)
+    local h = math.floor(176 * s)
+    local x = math.floor(22 * s)
+    local y = ScrH() - h - math.floor(22 * s)
 
-    surface.SetFont("mrpHud")
-    local pad, rowH = math.floor(14 * s), math.floor(18 * s)
-    local figW, figH = math.floor(44 * s), math.floor(76 * s)
-    local textW = math.max(surface.GetTextSize(lineA), surface.GetTextSize(lineB), surface.GetTextSize(lineC))
-    local inner = math.max(figW + math.floor(250 * s), textW)
-    local w = inner + pad * 2 + math.floor(6 * s)
-    local h = pad * 2 + figH + math.floor(10 * s) + rowH * 3
-    local x, y = math.floor(22 * s), ScrH() - h - math.floor(22 * s)
+    surface.SetDrawColor(HUD_BG)
+    surface.DrawRect(x, y, w, h)
+    surface.SetDrawColor(HUD_HAIRLINE)
+    surface.DrawOutlinedRect(x, y, w, h, 1)
 
-    cutPanel(x, y, w, h, math.floor(14 * s), PANEL_BG)
-    surface.SetDrawColor(accent)
-    surface.DrawRect(x, y + math.floor(14 * s), math.max(3, math.floor(4 * s)), h - math.floor(14 * s))
-    surface.SetDrawColor(PANEL_EDGE)
-    surface.DrawRect(x + w - 1, y, 1, h - math.floor(14 * s))
+    -- Акцент фракции остаётся узким маркером, а не заливкой всей карточки.
+    surface.SetDrawColor(factionColor.r, factionColor.g, factionColor.b, 230)
+    surface.DrawRect(x, y, math.max(2, math.floor(3 * s)), h)
+    surface.SetDrawColor(HUD_INNER)
+    surface.DrawRect(x + 4 * s, y + 4 * s, w - 8 * s, 46 * s)
 
-    local ix0, top = x + pad + math.floor(6 * s), y + pad
+    local left = x + 14 * s
+    local right = x + w - 14 * s
+    hudText(shortName, "mrpHud", left, y + 15 * s, HUD_TEXT)
 
-    -- силуэт с состоянием частей тела
-    drawFigure(ix0, top, s, character, hpNow)
+    if (callsign != "") then
+        hudText("ПОЗЫВНОЙ  " .. callsign, "mrpHudLabel", right, y + 15 * s, HUD_ACCENT, TEXT_ALIGN_RIGHT)
+    end
 
-    local rx = ix0 + figW + math.floor(16 * s)
-    local rw = inner - figW - math.floor(16 * s) - math.floor(14 * s)
-    local right = ix0 + inner
+    hudText(roleLine, "mrpHudSm", left, y + 33 * s, HUD_MUTED)
+    hudText(area .. "  /  " .. grid, "mrpHudLabel", left, y + 47 * s, HUD_MUTED)
 
-    -- здоровье: крупное число и косая шкала
-    local hpColor = hpNow > 0.5 and HP_OK or (hpNow > 0.25 and HP_MID or HP_LOW)
-    local pulse = hpNow <= 0.25 and (0.6 + 0.4 * math.sin(CurTime() * 6)) or 1
+    surface.SetDrawColor(HUD_HAIRLINE)
+    surface.DrawRect(left, y + 56 * s, w - 28 * s, 1)
 
-    shadowText("HP", "mrpHudSm", rx, top + math.floor(10 * s), DIM)
-    shadowText(tostring(math.max(0, math.ceil(client:Health()))), "mrpHudNum", right, top + math.floor(12 * s), color_white, TEXT_ALIGN_RIGHT)
-    slantBar(rx, top + math.floor(26 * s), rw, math.floor(14 * s), hpShown,
-        Color(hpColor.r, hpColor.g, hpColor.b, 255 * pulse), Color(255, 255, 255, 24), true)
+    -- Силуэт — вспомогательная информация. Шкалы справа читаются первыми.
+    drawFigure(left + 1 * s, y + 68 * s, 0.62 * s, character, hpNow)
 
-    -- выносливость
-    local stY = top + math.floor(48 * s)
-    local stColor = tired and Color(STM_TIRED.r, STM_TIRED.g, STM_TIRED.b, 150 + 105 * math.abs(math.sin(CurTime() * 5))) or STM_COLOR
+    local rx = x + 62 * s
+    local rw = w - 78 * s
+    local rows = {
+        {label = "ЗДОРОВЬЕ", value = string.format("%d / %d", math.max(0, math.ceil(client:Health())), math.max(1, client:GetMaxHealth())),
+            fraction = hpShown, color = hpNow > 0.6 and HP_OK or (hpNow > 0.25 and HP_MID or HP_LOW), pulse = hpNow <= 0.25 and (0.78 + 0.22 * math.sin(CurTime() * 4)) or 1},
+        {label = tired and "ИСТОЩЕНИЕ" or "ВЫНОСЛИВОСТЬ", value = string.format("%d%%", math.floor(stamina * 100 + 0.5)),
+            fraction = stamina, color = tired and HP_LOW or STM_COLOR, pulse = tired and (0.78 + 0.22 * math.sin(CurTime() * 3)) or 1}
+    }
 
-    shadowText("STM", "mrpHudSm", rx, stY - math.floor(3 * s), DIM)
-    if (tired) then shadowText("УСТАЛ", "mrpHudSm", right, stY - math.floor(3 * s), HP_LOW, TEXT_ALIGN_RIGHT) end
-    slantBar(rx, stY + math.floor(4 * s), rw, math.floor(8 * s), stamina, stColor, Color(255, 255, 255, 20))
+    local armorDurability = vest and tonumber(vest.durability) or 0
+    local armorCurrent = vest and tonumber(vest:GetData("dur", armorDurability)) or 0
+    local armorFraction = armorDurability > 0 and math.Clamp(armorCurrent / armorDurability, 0, 1) or 0
+    rows[3] = {label = "БРОНЯ", value = vest and (tostring(math.floor(armorFraction * 100 + 0.5)) .. "%") or "НЕТ",
+        fraction = armorFraction, color = vest and ARMOR_COLOR or HUD_MUTED, pulse = 1}
 
-    -- бронежилет: тонкая линия
-    local arFraction = vest and math.Clamp(vest:GetData("dur", vest.durability) / vest.durability, 0, 1) or 0
+    for i, row in ipairs(rows) do
+        local ry = y + (61 + (i - 1) * 24) * s
+        hudText(row.label, "mrpHudLabel", rx, ry, row.label == "ИСТОЩЕНИЕ" and HP_LOW or HUD_MUTED)
+        hudText(row.value, "mrpHudSm", rx + rw, ry, HUD_TEXT, TEXT_ALIGN_RIGHT)
+        hudBar(rx, ry + 10 * s, rw, math.max(3, math.floor(5 * s)), row.fraction, row.color, row.pulse)
+    end
 
-    shadowText("ARM", "mrpHudSm", rx, top + figH - math.floor(12 * s), vest and DIM or Color(255, 255, 255, 50))
-    slantBar(rx, top + figH - math.floor(5 * s), rw, math.floor(5 * s), arFraction, ARMOR_COLOR, Color(255, 255, 255, 16))
-
-    -- разделитель и текст
-    local ly = top + figH + math.floor(6 * s)
-    surface.SetDrawColor(255, 255, 255, 30)
-    surface.DrawRect(ix0, ly, inner, 1)
-
-    shadowText(lineA, "mrpHud", ix0, ly + math.floor(12 * s), color_white)
-    shadowText(lineB, "mrpHud", ix0, ly + math.floor(12 * s) + rowH, Color(255, 255, 255, 170))
-    shadowText(lineC, "mrpHud", ix0, ly + math.floor(12 * s) + rowH * 2, Color(255, 255, 255, 170))
+    surface.SetDrawColor(HUD_HAIRLINE)
+    surface.DrawRect(left, y + 143 * s, w - 28 * s, 1)
+    hudText(dateText, "mrpHudLabel", right, y + 158 * s, HUD_MUTED, TEXT_ALIGN_RIGHT)
 end
 
--- ===== Осмотр предмета: подсветка, выносная линия, панель =====
+-- ===== Осмотр предмета: подсветка, выносная линия, панель =====-- ===== Осмотр предмета: подсветка, выносная линия, панель =====
 local function lookedItem()
     local client = LocalPlayer()
     if (!client:GetCharacter() or !client:Alive()) then return end
@@ -524,31 +541,39 @@ end
 local markupCache = {}
 
 function PLUGIN:HUDPaintBackground()
-
     local entity, item = lookedItem()
     if (!entity) then return end
 
-    local w = math.min(720, ScrW() - 40)
-    local description = item.GetDescription and item:GetDescription() or item.description
+    local description = tostring((item.GetDescription and item:GetDescription()) or item.description or "")
+    local w = math.min(430 * hudScale(), ScrW() - 48)
     markupCache[description] = markupCache[description]
-        or markup.Parse("<font=ixSmallFont>" .. markup.Escape(description) .. "</font>", w - 24)
+        or markup.Parse("<font=mrpHudSm><color=218,224,214>" .. markup.Escape(description) .. "</color></font>", math.max(160, w - 24))
 
     local text = markupCache[description]
-    local x, y = 40, ScrH() * 0.62
+    local x, y = 24, ScrH() * 0.62
     local pos = entity:LocalToWorld(entity:OBBCenter()):ToScreen()
+    local s = hudScale()
+    local headerH = math.floor(34 * s)
+    local bodyH = text:GetHeight() + math.floor(18 * s)
 
-    surface.SetDrawColor(30, 130, 135)
-    surface.DrawLine(x, y, pos.x + 60, pos.y)
-    surface.DrawRect(pos.x + 54, pos.y - 6, 12, 12)
-    surface.SetDrawColor(8, 72, 76, 240)
-    surface.DrawRect(x, y, w, 40)
-    draw.SimpleText(item.name, "ixGenericFont", x + 12, y + 20, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-    surface.SetDrawColor(0, 0, 0, 215)
-    surface.DrawRect(x, y + 40, w, text:GetHeight() + 20)
-    text:Draw(x + 12, y + 50)
+    surface.SetDrawColor(HUD_ACCENT)
+    surface.DrawLine(x + w, y + headerH / 2, pos.x + 60, pos.y)
+    surface.DrawRect(pos.x + 55, pos.y - 5, 10, 10)
+
+    surface.SetDrawColor(HUD_BG)
+    surface.DrawRect(x, y, w, headerH)
+    surface.SetDrawColor(HUD_ACCENT)
+    surface.DrawRect(x, y, math.max(2, math.floor(3 * s)), headerH)
+    surface.SetDrawColor(HUD_HAIRLINE)
+    surface.DrawOutlinedRect(x, y, w, headerH + bodyH, 1)
+
+    hudText(item.name or "Предмет", "mrpHud", x + 13 * s, y + headerH / 2, HUD_TEXT)
+    surface.SetDrawColor(12, 16, 15, 235)
+    surface.DrawRect(x, y + headerH, w, bodyH)
+    text:Draw(x + 12 * s, y + headerH + 8 * s)
 end
 
--- клавиши 1-9
+-- клавиши 1-9-- клавиши 1-9
 function PLUGIN:PlayerButtonDown(client, button)
     if (!IsFirstTimePredicted() or button < KEY_0 or button > KEY_9 or vgui.CursorVisible()) then return end
 
@@ -607,17 +632,30 @@ hook.Add("HUDPaint", "mrpPickupProgress", function()
     local entity = lookedItem()
     if (!entity) then return end
 
-    local cx, cy = ScrW() / 2, ScrH() / 2 + 70
+    local s = hudScale()
+    local cx, cy = ScrW() / 2, ScrH() / 2 + 70 * s
     local fraction = holdStart and math.Clamp((CurTime() - holdStart) / M.pickupTime, 0, 1) or 0
+    local label = fraction > 0 and "ПОДБОР ПРЕДМЕТА" or "ЗАЖМИТЕ E  ·  ПОДОБРАТЬ"
+    local boxW, boxH = 246 * s, 54 * s
 
-    draw.SimpleTextOutlined(fraction > 0 and "Подбираем..." or "Зажмите E, чтобы взять", "ixGenericFont", cx, cy - 34,
-        color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 1, color_black)
+    surface.SetDrawColor(9, 13, 12, 190)
+    surface.DrawRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH)
+    surface.SetDrawColor(HUD_HAIRLINE)
+    surface.DrawOutlinedRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 1)
 
-    surface.SetDrawColor(0, 0, 0, 170)
-    drawArc(cx, cy, 20, 6, 1)
+    hudText(label, "mrpHudLabel", cx, cy - 13 * s, HUD_TEXT, TEXT_ALIGN_CENTER)
+
+    draw.NoTexture()
+    surface.SetDrawColor(255, 255, 255, 30)
+    drawArc(cx, cy + 10 * s, 10 * s, 3 * s, 1)
 
     if (fraction > 0) then
-        surface.SetDrawColor(255, 255, 255, 255)
-        drawArc(cx, cy, 20, 6, fraction)
+        surface.SetDrawColor(HUD_ACCENT)
+        drawArc(cx, cy + 10 * s, 10 * s, 3 * s, fraction)
+    end
+
+    if (fraction > 0) then
+        hudText(string.format("%d%%", math.floor(fraction * 100)), "mrpHudLabel",
+            cx + 20 * s, cy + 10 * s, HUD_ACCENT)
     end
 end)
