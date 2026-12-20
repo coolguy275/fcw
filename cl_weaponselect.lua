@@ -1,6 +1,6 @@
 if (SERVER) then return end
 
--- Выбор оружия в стиле Helix (колёсико мыши, клавиши 1-5, ЛКМ подтверждает выбор колёсиком).
+-- Компактный временный список выбора оружия (колёсико мыши, клавиши 1-5, ЛКМ подтверждает выбор).
 -- Классический список GMod скрывается; стандартный wepselect Helix, если он есть, отключается, чтобы не было двух списков.
 local PLUGIN = PLUGIN
 local M = ix.mrp
@@ -9,20 +9,12 @@ local ORDER = {"primary", "heavy", "secondary", "melee", "grenade", "medkit"}
 local state = {index = 1, alpha = 0, alphaDelta = 0, fade = 0}
 
 local function createWeaponHudFonts()
-    local s = math.Clamp(ScrH() / 1080, 0.8, 1.3)
-    surface.CreateFont("mrpWepSelect", {font = "Roboto", size = math.max(12, math.floor(14 * s + 0.5)), weight = 700, extended = true, antialias = true})
-    surface.CreateFont("mrpWepSelectSmall", {font = "Roboto", size = math.max(9, math.floor(10 * s + 0.5)), weight = 600, extended = true, antialias = true})
+    local s = math.Clamp(ScrH() / 768, 0.8, 1.35)
+    surface.CreateFont("mrpWepSelect", {font = "Roboto", size = math.max(11, math.floor(13 * s + 0.5)), weight = 500, extended = true, antialias = true})
 end
 
 createWeaponHudFonts()
 hook.Add("OnScreenSizeChanged", "mrpWepSelectFonts", createWeaponHudFonts)
-
-local WEP_BG = Color(9, 13, 12, 225)
-local WEP_ROW = Color(16, 20, 18, 235)
-local WEP_TEXT = Color(231, 234, 224)
-local WEP_MUTED = Color(151, 160, 151)
-local WEP_ACCENT = Color(205, 174, 111)
-local WEP_EDGE = Color(255, 255, 255, 28)
 
 local function fitWeaponText(text, font, maxWidth)
     text = tostring(text or "")
