@@ -477,66 +477,67 @@ local function drawIdentity(client, character, s)
     hudText(rankLabel, "mrpHudRank", x + 7 * s, y + 27 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 end
 
--- CC0 squat silhouette adapted from "Man Squatting Silhouette" by GDJ / Openclipart.
--- The local polygon rendering avoids SVG materials and external runtime dependencies.
-local CROUCH_HEAD = {}
-for i = 0, 15 do
-    local angle = (i / 16) * math.pi * 2
-    CROUCH_HEAD[#CROUCH_HEAD + 1] = {
-        x = 8.5 + math.cos(angle) * 3.1,
-        y = 3.7 + math.sin(angle) * 3.1
-    }
+-- Оригинальная скошенная метка приседания; внешние изображения и лицензируемые ассеты не используются.
+local crouchAnim = {client = nil, progress = 0}
+
+local function drawPolyOutline(vertices)
+    local count = #vertices
+    for i = 1, count do
+        local a = vertices[i]
+        local b = vertices[(i % count) + 1]
+        surface.DrawLine(a.x, a.y, b.x, b.y)
+    end
 end
 
-local CROUCH_BODY = {
-    {x = 5.5, y = 6.2}, {x = 10.8, y = 6.0}, {x = 14.8, y = 9.0},
-    {x = 16.0, y = 13.0}, {x = 12.2, y = 16.2}, {x = 7.0, y = 15.2},
-    {x = 4.0, y = 11.6}, {x = 3.4, y = 8.6}
-}
--- Convex sub-shapes keep surface.DrawPoly reliable in the Source UI renderer.
-local CROUCH_ARM_UPPER = {
-    {x = 11.0, y = 7.8}, {x = 15.0, y = 8.8}, {x = 19.0, y = 11.0},
-    {x = 17.8, y = 13.0}, {x = 14.0, y = 11.5}
-}
-local CROUCH_ARM_FORE = {
-    {x = 17.0, y = 11.0}, {x = 20.0, y = 11.5}, {x = 22.0, y = 13.3},
-    {x = 20.5, y = 15.0}, {x = 18.0, y = 13.5}
-}
-local CROUCH_REAR_THIGH = {
-    {x = 7.2, y = 13.8}, {x = 11.0, y = 15.7}, {x = 8.0, y = 19.0}, {x = 5.0, y = 17.4}
-}
-local CROUCH_REAR_SHIN = {
-    {x = 5.0, y = 17.0}, {x = 8.0, y = 18.5}, {x = 6.0, y = 23.0},
-    {x = 2.5, y = 23.0}, {x = 3.0, y = 20.0}
-}
-local CROUCH_FRONT_THIGH = {
-    {x = 12.0, y = 14.8}, {x = 16.0, y = 15.7}, {x = 19.1, y = 18.5},
-    {x = 15.8, y = 19.5}, {x = 11.8, y = 18.2}
-}
-local CROUCH_FRONT_SHIN = {
-    {x = 17.7, y = 17.5}, {x = 20.5, y = 18.0}, {x = 22.3, y = 22.0},
-    {x = 21.0, y = 24.0}, {x = 18.0, y = 23.0}
-}
+local function updateCrouchIconAnimation(client, hudEnabled)
+    local dt = math.Clamp(FrameTime(), 0, 0.1)
 
-local function drawCrouchIcon(x, y, s)
-    local function drawShape(points)
-        local vertices = {}
-        for i, point in ipairs(points) do
-            vertices[i] = {x = x + point.x * s, y = y + point.y * s}
-        end
-        surface.DrawPoly(vertices)
+    -- Не переносим степень анимации со старого LocalPlayer на нового.
+    if (crouchAnim.client != client) then
+        crouchAnim.client = client
+        crouchAnim.progress = 0
     end
 
+    -- Если HUD недоступен, немедленно очищаем состояние: его не надо дорисовывать после смерти/меню.
+    if (!hudEnabled or !IsValid(client)) then
+        crouchAnim.progress = 0
+        return
+    end
+
+    -- Вставание анимируется плавно; появление начинается только при фактическом приседании.
+    local target = client:Crouching() and 1 or 0
+    local speed = target > crouchAnim.progress and 9 or 12
+    crouchAnim.progress = math.Approach(crouchAnim.progress, target, dt * speed)
+
+    if (target == 0 and crouchAnim.progress < 0.01) then
+        crouchAnim.progress = 0
+    end
+end
+
+local function drawCrouchIcon(client, x, y, s)
+    if (crouchAnim.client != client) then return end
+
+    local p = crouchAnim.progress
+    if (p <= 0.01) then return end
+
+    local barW = math.floor((10 + 6 * p) * s)
+    local barH = math.max(2, math.floor(4 * s))
+    local bx = math.floor(x + (18 * s - barW) * 0.5)
+    local by = math.floor(y + 10 * s)
+    local bevel = math.max(1, math.floor(1.5 * s))
+    -- Convex, clockwise trapezoid: a compact slanted plate with no concave polygon edges.
+    local vertices = {
+        {x = bx + bevel, y = by},
+        {x = bx + barW, y = by},
+        {x = bx + barW - bevel, y = by + barH},
+        {x = bx, y = by + barH}
+    }
+
     draw.NoTexture()
-    surface.SetDrawColor(HUD_TEXT)
-    drawShape(CROUCH_REAR_THIGH)
-    drawShape(CROUCH_REAR_SHIN)
-    drawShape(CROUCH_FRONT_THIGH)
-    drawShape(CROUCH_FRONT_SHIN)
-    drawShape(CROUCH_BODY)
-    drawShape(CROUCH_ARM_UPPER)
-    drawShape(CROUCH_ARM_FORE)
-    drawShape(CROUCH_HEAD)
+    surface.SetDrawColor(HUD_TEXT.r, HUD_TEXT.g, HUD_TEXT.b, math.floor(235 * p))
+    surface.DrawPoly(vertices)
+    surface.SetDrawColor(20, 22, 20, math.floor(220 * p))
+    drawPolyOutline(vertices)
 end
 
 local displayedStamina
@@ -576,10 +577,8 @@ local function drawStatus(client, s)
     hudText("ВЫНОСЛИВОСТЬ", "mrpHudLabel", x, staminaY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     hudBar(x, staminaY + 15 * s, width, barH, displayedStamina, tired and HEALTH_WARN or STAMINA_COLOR)
 
-    -- Иконка Openclipart отображается только при фактическом приседании.
-    if (client:Crouching()) then
-        drawCrouchIcon(x + 2 * s, crouchY + 1 * s, s)
-    end
+    -- Метка получает текущий прогресс анимации; обновление работает и когда HUD не рисуется.
+    drawCrouchIcon(client, x + 2 * s, crouchY + 1 * s, s)
 end
 
 -- Единое условие доступности кастомного счётчика используется и в HUDPaint, и в HUDShouldDraw.
@@ -628,51 +627,70 @@ local function drawAmmo(client, s)
     hudText(clipText, "mrpHudAmmo", startX, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
     hudText(reserveText, "mrpHudReserve", startX + clipW + 2 * s, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
 
-    -- Адаптация Bullets by Lorc: три слитных силуэта пуль, нарисованных примитивами.
-    -- Геометрия упрощена для маленького HUD; SVG не требуется движку.
+    -- Оригинальная одиночная пиктограмма: светлый наконечник, приглушённая гильза и короткая риска основания.
     local iconX = right - iconW
     local iconTop = baseline - 23 * s
-    draw.NoTexture()
 
-    local function drawBullet(cx, cy, width, height, angle, color)
-        local points = {
-            {-width * 0.5, -height * 0.5 + 5 * s},
-            {-width * 0.5, height * 0.5 - 2 * s},
-            {width * 0.5, height * 0.5 - 2 * s},
-            {width * 0.5, -height * 0.5 + 5 * s},
-            {0, -height * 0.5}
+    local function drawSingleAmmoIcon(x, topY, w, h, scale, fillColor)
+        local cx = x + w * 0.5
+        local tipY = topY + h * 0.08
+        local caseTop = topY + h * 0.34
+        local caseBot = topY + h * 0.92
+        local halfW = math.min(w * 0.34, math.max(2.5, 3.6 * scale))
+        local bulletHalf = halfW * 0.85
+
+        -- Отдельные выпуклые полигоны образуют вертикальный патрон в пределах текущей области иконки.
+        local casePoly = {
+            {x = cx - halfW, y = caseTop},
+            {x = cx + halfW, y = caseTop},
+            {x = cx + halfW, y = caseBot},
+            {x = cx - halfW, y = caseBot}
         }
-        local rad = math.rad(angle)
-        local cs, sn = math.cos(rad), math.sin(rad)
-        local poly, shadow = {}, {}
-        for i, point in ipairs(points) do
-            local px = point[1] * cs - point[2] * sn
-            local py = point[1] * sn + point[2] * cs
-            poly[i] = {x = cx + px, y = cy + py}
-            shadow[i] = {x = cx + px + 0.8 * s, y = cy + py + 0.8 * s}
-        end
+        local bulletPoly = {
+            {x = cx, y = tipY},
+            {x = cx + bulletHalf, y = caseTop},
+            {x = cx - bulletHalf, y = caseTop}
+        }
 
-        surface.SetDrawColor(0, 0, 0, 205)
-        surface.DrawPoly(shadow)
-        surface.SetDrawColor(color)
-        surface.DrawPoly(poly)
-        -- Основание вращается вместе с пулей; горизонтальная риска на наклонной пуле
-        -- выглядела бы как отдельный/случайный штрих.
-        local baseY = height * 0.5 - 2 * s
-        local leftX = -width * 0.35
-        local rightX = width * 0.35
-        local x1 = cx + leftX * cs - baseY * sn
-        local y1 = cy + leftX * sn + baseY * cs
-        local x2 = cx + rightX * cs - baseY * sn
-        local y2 = cy + rightX * sn + baseY * cs
-        surface.SetDrawColor(55, 58, 53, 220)
-        surface.DrawLine(x1, y1, x2, y2)
+        local inset = math.min(math.max(1, 1.1 * scale), halfW * 0.45)
+        local innerHalfW = halfW - inset
+        local innerCase = {
+            {x = cx - innerHalfW, y = caseTop + inset},
+            {x = cx + innerHalfW, y = caseTop + inset},
+            {x = cx + innerHalfW, y = caseBot - inset},
+            {x = cx - innerHalfW, y = caseBot - inset}
+        }
+
+        local innerBulletTip = tipY + inset
+        local innerBulletBase = caseTop - inset * 0.55
+        local innerBulletRatio = (innerBulletBase - innerBulletTip) / (caseTop - tipY)
+        local innerBulletHalf = math.max(0.65, bulletHalf * innerBulletRatio - 0.15 * scale)
+        local innerBullet = {
+            {x = cx, y = innerBulletTip},
+            {x = cx + innerBulletHalf, y = innerBulletBase},
+            {x = cx - innerBulletHalf, y = innerBulletBase}
+        }
+
+        draw.NoTexture()
+        surface.SetDrawColor(18, 20, 18, 225)
+        surface.DrawPoly(casePoly)
+        surface.DrawPoly(bulletPoly)
+
+        surface.SetDrawColor(HUD_MUTED.r, HUD_MUTED.g, HUD_MUTED.b, 245)
+        surface.DrawPoly(innerCase)
+        surface.SetDrawColor(fillColor.r, fillColor.g, fillColor.b, 255)
+        surface.DrawPoly(innerBullet)
+
+        -- Короткая поперечная риска отделяет донце гильзы; внешний контур остаётся тёмным.
+        surface.SetDrawColor(18, 20, 18, 225)
+        local rimY = caseBot - math.max(1.5, 2.2 * scale)
+        surface.DrawLine(cx - halfW + inset, rimY, cx + halfW - inset, rimY)
+        drawPolyOutline(casePoly)
+        drawPolyOutline(bulletPoly)
     end
 
-    local centerY = iconTop + 11 * s
-    drawBullet(iconX + 5 * s, centerY + 1 * s, 6 * s, 19 * s, -15, Color(184, 187, 178))
-    drawBullet(iconX + 12 * s, centerY, 6 * s, 21 * s, 0, HUD_TEXT)
-    drawBullet(iconX + 19 * s, centerY + 1 * s, 6 * s, 19 * s, 15, Color(184, 187, 178))
+    local iconH = 22 * s
+    drawSingleAmmoIcon(iconX, iconTop + 1 * s, iconW, iconH, s, HUD_TEXT)
 
     if (mode) then
         mode = fitHudText(mode, "mrpHudRank", math.min(128 * s, ScrW() * 0.16))
@@ -711,6 +729,28 @@ local function hudPluginActive()
     end
     return false
 end
+
+-- Обновление вне HUDPaint нужно, чтобы смерть, меню, cl_drawhud 0 или отключение плагина
+-- не оставляли старый прогресс метки до следующего кадра отрисовки.
+hook.Add("Think", "mrpTacticalCrouchIconAnimation", function()
+    local client = LocalPlayer()
+    local hudEnabled = false
+
+    if (hudPluginActive() and IsValid(client) and client:Alive() and client:GetCharacter()) then
+        hudEnabled = true
+    end
+
+    local drawHudConVar = GetConVar("cl_drawhud")
+    if (drawHudConVar and !drawHudConVar:GetBool()) then
+        hudEnabled = false
+    end
+
+    if (hudEnabled and ix.gui and (IsValid(ix.gui.menu) or IsValid(ix.gui.mrpMenu))) then
+        hudEnabled = false
+    end
+
+    updateCrouchIconAnimation(client, hudEnabled)
+end)
 
 -- Helix рисует собственную панель патронов через GM:HUDPaintBackground.
 -- Глушим только её, когда наш drawAmmo() действительно получит те же данные.
