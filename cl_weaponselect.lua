@@ -4,6 +4,7 @@ if (SERVER) then return end
 -- Классический список GMod скрывается; стандартный wepselect Helix, если он есть, отключается, чтобы не было двух списков.
 local PLUGIN = PLUGIN
 local M = ix.mrp
+local HUD_FONT_FAMILY = "Roboto"
 
 local ORDER = {"primary", "heavy", "secondary", "melee", "grenade", "medkit"}
 local state = {index = 1, alpha = 0, alphaDelta = 0, fade = 0}
@@ -28,7 +29,7 @@ local DEFAULT_WEAPON_NAMES = {
 
 local function createWeaponHudFonts()
     local s = math.Clamp(ScrH() / 768, 0.8, 1.35)
-    surface.CreateFont("mrpWepSelect", {font = "Roboto", size = math.max(11, math.floor(13 * s + 0.5)), weight = 500, extended = true, antialias = true})
+    surface.CreateFont("mrpWepSelect", {font = HUD_FONT_FAMILY, size = math.max(11, math.floor(13 * s + 0.5)), weight = 500, extended = true, antialias = true})
 end
 
 createWeaponHudFonts()
