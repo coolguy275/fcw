@@ -1,0 +1,9 @@
+ITEM.name = "РПГ-7"
+ITEM.description = "РПГ-7."
+ITEM.category = "Оружие"
+ITEM.model = "models/weapons/w_rocket_launcher.mdl"
+ITEM.class = "weapon_rpg"
+ITEM.weaponCategory = "heavy"
+ITEM.width = 5
+ITEM.height = 2
+ITEM.skill = "explosives"

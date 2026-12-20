@@ -1,0 +1,9 @@
+ITEM.name = "РПК-74"
+ITEM.description = "РПК-74."
+ITEM.category = "Оружие"
+ITEM.model = "models/weapons/w_smg1.mdl"
+ITEM.class = "weapon_smg1"
+ITEM.weaponCategory = "heavy"
+ITEM.width = 4
+ITEM.height = 2
+ITEM.skill = "machinegun"

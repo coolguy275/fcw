@@ -1,0 +1,5 @@
+ITEM.name = "Подсумок"
+ITEM.description = "Поясной подсумок."
+ITEM.category = "Подсумки"
+ITEM.mrpSlot = "extra"
+ITEM.model = "models/props_lab/box01a.mdl"

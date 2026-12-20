@@ -1,0 +1,5 @@
+ITEM.name = "Перчатки"
+ITEM.description = "Тактические перчатки."
+ITEM.category = "Перчатки"
+ITEM.mrpSlot = "hands"
+ITEM.model = "models/props_junk/shoe001a.mdl"

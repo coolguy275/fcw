@@ -1,0 +1,9 @@
+ITEM.name = "СВД"
+ITEM.description = "СВД."
+ITEM.category = "Оружие"
+ITEM.model = "models/weapons/w_crossbow.mdl"
+ITEM.class = "weapon_crossbow"
+ITEM.weaponCategory = "heavy"
+ITEM.width = 5
+ITEM.height = 2
+ITEM.skill = "sniper"

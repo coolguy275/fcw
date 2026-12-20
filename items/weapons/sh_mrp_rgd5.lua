@@ -1,0 +1,9 @@
+ITEM.name = "Граната РГД-5"
+ITEM.description = "Граната РГД-5."
+ITEM.category = "Оружие"
+ITEM.model = "models/items/grenadeammo.mdl"
+ITEM.class = "weapon_frag"
+ITEM.weaponCategory = "grenade"
+ITEM.width = 1
+ITEM.height = 1
+ITEM.isGrenade = true

@@ -1,0 +1,5 @@
+ITEM.name = "Очки"
+ITEM.description = "Тёмные очки."
+ITEM.category = "Очки"
+ITEM.mrpSlot = "glasses"
+ITEM.model = "models/props_junk/popcan01a.mdl"
