@@ -318,9 +318,11 @@ local HUD_TEXT = Color(239, 239, 231)
 local HUD_MUTED = Color(195, 197, 190)
 local HUD_BG = Color(10, 12, 12, 105)
 local HUD_EDGE = Color(255, 255, 255, 36)
--- Штатные VGUI-градиенты Source/Garry's Mod: рисуются только в пределах плашки.
+-- Штатные Source-градиенты: gradient-r даёт плотный край слева и fade вправо,
+-- gradient-l — плотный край справа и fade влево. Материалы создаются один раз.
 local HUD_GRADIENT_R = Material("vgui/gradient-r")
 local HUD_GRADIENT_L = Material("vgui/gradient-l")
+local HUD_FADE_COLOR = Color(4, 6, 7)
 
 local function drawHudFadeRight(x, y, w, h, color, alpha)
     surface.SetMaterial(HUD_GRADIENT_R)
@@ -391,10 +393,10 @@ local function drawCompass(client, s)
     local perDegree = width / span
     local left = center - width / 2
 
-    -- Тонкая тень отделяет шкалу от неба, светлая линия остаётся заметной и в тени.
-    surface.SetDrawColor(0, 0, 0, 145)
+    -- Контрастная, но тонкая линия и единая тень читаются на небе и в тёмных сценах.
+    surface.SetDrawColor(0, 0, 0, 205)
     surface.DrawLine(left, lineY + 1, left + width, lineY + 1)
-    surface.SetDrawColor(239, 239, 231, 145)
+    surface.SetDrawColor(239, 239, 231, 205)
     surface.DrawLine(left, lineY, left + width, lineY)
 
     local first = math.ceil((bearing - span / 2) / 5) * 5
@@ -405,9 +407,9 @@ local function drawCompass(client, s)
         local major = d % 15 == 0
         local tickHeight = major and math.floor(6 * s) or math.floor(3 * s)
 
-        surface.SetDrawColor(0, 0, 0, 150 * fade)
+        surface.SetDrawColor(0, 0, 0, 205 * fade)
         surface.DrawLine(math.floor(x) + 1, lineY + 1, math.floor(x) + 1, lineY + tickHeight + 1)
-        surface.SetDrawColor(239, 239, 231, 185 * fade)
+        surface.SetDrawColor(239, 239, 231, 225 * fade)
         surface.DrawLine(math.floor(x), lineY, math.floor(x), lineY + tickHeight)
 
         if (cardinals[d]) then
@@ -469,7 +471,7 @@ local function drawIdentity(client, character, s)
     rankLabel = fitHudText(rankLabel, "mrpHudRank", w - 12 * s)
 
     -- Только мягкая градиентная подложка; сплошной прямоугольной заливки нет.
-    drawHudFadeBand(x, y, w, h, Color(10, 12, 12), 105)
+    drawHudFadeBand(x, y, w, h, HUD_FADE_COLOR, 228)
 
     hudText(name, "mrpHudId", x + 7 * s, y + 5 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     hudText(rankLabel, "mrpHudRank", x + 7 * s, y + 27 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
@@ -504,7 +506,7 @@ local function drawStatus(client, s)
     local panelY = healthY - 4 * s
     local panelH = (staminaY - healthY) + 25 * s
     -- Подложка заканчивается сразу за концом шкал, а не тянется лишней полосой вправо.
-    drawHudFadeBand(x - 5 * s, panelY, width + 14 * s, panelH, Color(10, 12, 12), 96)
+    drawHudFadeBand(x - 5 * s, panelY, width + 14 * s, panelH, HUD_FADE_COLOR, 210)
 
     hudText("ЗДОРОВЬЕ", "mrpHudLabel", x, healthY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     hudBar(x, healthY + 15 * s, width, barH, hp, healthColor)
@@ -524,7 +526,12 @@ local function drawStatus(client, s)
     end
 end
 
-local function drawAmmo(client, s)
+-- Единое условие доступности кастомного счётчика используется и в HUDPaint, и в HUDShouldDraw.
+-- Так штатный HUD скрывается только когда наш собственный блок действительно будет нарисован.
+local function customAmmoData(client)
+    if (!IsValid(client) or !client:Alive() or !client:GetCharacter()) then return end
+    if (IsValid(ix.gui.menu) or IsValid(ix.gui.mrpMenu)) then return end
+
     local weapon = client:GetActiveWeapon()
     if (!IsValid(weapon)) then return end
 
@@ -533,6 +540,12 @@ local function drawAmmo(client, s)
 
     local ammoType = weapon:GetPrimaryAmmoType()
     local reserve = ammoType and ammoType >= 0 and client:GetAmmoCount(ammoType) or 0
+    return weapon, clip, reserve
+end
+
+local function drawAmmo(client, s)
+    local weapon, clip, reserve = customAmmoData(client)
+    if (!weapon) then return end
     local clipText = tostring(math.max(0, clip))
     local reserveText = "/" .. tostring(math.max(0, reserve))
     local automatic = weapon.Primary and weapon.Primary.Automatic
@@ -554,7 +567,7 @@ local function drawAmmo(client, s)
     local fadeY = baseline - 33 * s
     local fadeW = right - fadeX
     local fadeH = 60 * s
-    drawHudFadeLeft(fadeX, fadeY, fadeW, fadeH, Color(10, 12, 12), 112)
+    drawHudFadeLeft(fadeX, fadeY, fadeW, fadeH, HUD_FADE_COLOR, 225)
 
     hudText(clipText, "mrpHudAmmo", startX, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
     hudText(reserveText, "mrpHudReserve", startX + clipW + 2 * s, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
@@ -587,10 +600,17 @@ local function drawAmmo(client, s)
         surface.DrawPoly(shadow)
         surface.SetDrawColor(color)
         surface.DrawPoly(poly)
-        -- Тонкая линия основания отличает гильзу от носика даже при малом масштабе.
-        local baseY = cy + height * 0.5 - 2 * s
+        -- Основание вращается вместе с пулей; горизонтальная риска на наклонной пуле
+        -- выглядела бы как отдельный/случайный штрих.
+        local baseY = height * 0.5 - 2 * s
+        local leftX = -width * 0.35
+        local rightX = width * 0.35
+        local x1 = cx + leftX * cs - baseY * sn
+        local y1 = cy + leftX * sn + baseY * cs
+        local x2 = cx + rightX * cs - baseY * sn
+        local y2 = cy + rightX * sn + baseY * cs
         surface.SetDrawColor(55, 58, 53, 220)
-        surface.DrawLine(cx - width * 0.35, baseY, cx + width * 0.35, baseY)
+        surface.DrawLine(x1, y1, x2, y2)
     end
 
     local centerY = iconTop + 11 * s
@@ -668,14 +688,34 @@ hook.Add("HUDShouldDraw", "mrpTacticalAmmoSingleCounter", function(name)
     if (name != "CHudAmmo" and name != "CHudSecondaryAmmo") then return end
     if (!hudPluginActive()) then return end
 
-    local client = LocalPlayer()
-    if (!IsValid(client) or !client:GetCharacter() or !client:Alive()
-        or IsValid(ix.gui.menu) or IsValid(ix.gui.mrpMenu)) then return end
+    -- Оба штатных счётчика подавляются только при успешном получении тех же данных,
+    -- которые использует drawAmmo(); если у оружия нет магазина, остаётся стандартный HUD.
+    if (customAmmoData(LocalPlayer())) then return false end
+end)
 
-    local weapon = client:GetActiveWeapon()
-    if (IsValid(weapon) and weapon:Clip1() != nil and weapon:Clip1() >= 0) then
-        return false
+-- Безопасная диагностика внешнего SWEP HUD: не меняет оружие и не отключает его DrawHUD.
+-- Нужна, когда смонтированный Workshop-аддон рисует собственный счётчик/режим огня.
+concommand.Add("mrp_hud_weapon_drawhud_info", function()
+    local client = LocalPlayer()
+    local weapon = IsValid(client) and client:GetActiveWeapon()
+    if (!IsValid(weapon)) then
+        print("[MRP HUD] Активное оружие не найдено.")
+        return
     end
+
+    local stored = weapons.GetStored(weapon:GetClass()) or {}
+    local drawHUD = stored.DrawHUD or weapon.DrawHUD
+    local sourceInfo
+
+    if (isfunction(drawHUD) and debug and debug.getinfo) then
+        local ok, info = pcall(debug.getinfo, drawHUD, "S")
+        if (ok and info) then
+            sourceInfo = string.format("%s:%s", tostring(info.short_src or info.source), tostring(info.linedefined or "?"))
+        end
+    end
+
+    print(string.format("[MRP HUD] Оружие: %s | SWEP.DrawHUD: %s",
+        weapon:GetClass(), sourceInfo or (isfunction(drawHUD) and "функция без source info" or "не задан")))
 end)
 
 -- ===== Осмотр предмета: компактная информационная плашка =====
