@@ -594,7 +594,7 @@ function PLUGIN:HUDPaintBackground()
     text:Draw(x + 12 * s, y + headerH + 8 * s)
 end
 
--- клавиши 1-9-- клавиши 1-9
+-- клавиши 1-9
 function PLUGIN:PlayerButtonDown(client, button)
     if (!IsFirstTimePredicted() or button < KEY_0 or button > KEY_9 or vgui.CursorVisible()) then return end
 
