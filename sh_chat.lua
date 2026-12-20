@@ -1,9 +1,21 @@
 local PLUGIN = PLUGIN
 
+local CHAT_RANKS = {
+    ["Private"] = "Рядовой", ["Private First Class"] = "Ефрейтор",
+    ["Corporal"] = "Ефрейтор", ["Junior Sergeant"] = "Младший сержант",
+    ["Sergeant"] = "Сержант", ["Senior Sergeant"] = "Старший сержант",
+    ["First Sergeant"] = "Старшина", ["Warrant Officer"] = "Прапорщик",
+    ["Lieutenant"] = "Лейтенант", ["Senior Lieutenant"] = "Старший лейтенант",
+    ["Captain"] = "Капитан", ["Major"] = "Майор",
+    ["Lieutenant Colonel"] = "Подполковник", ["Colonel"] = "Полковник"
+}
+
 local function icName(client)
     local c = client:GetCharacter()
     local callsign = c:GetCallsign()
-    local text = string.format("%s | %s", ix.mrp.Short(c), c:GetRank())
+    local rank = tostring(c:GetRank() or "")
+    rank = CHAT_RANKS[rank] or rank
+    local text = string.format("%s | %s", ix.mrp.Short(c), rank)
 
     if (callsign and callsign != "") then text = text .. string.format(' | "%s"', callsign) end
 
