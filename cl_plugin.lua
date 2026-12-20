@@ -333,6 +333,13 @@ local function drawHudFadeLeft(x, y, w, h, color, alpha)
     surface.SetDrawColor(color.r, color.g, color.b, alpha)
     surface.DrawTexturedRect(x, y, w, h)
 end
+
+-- Два встречных штатных градиента дают затемнение в середине без сплошной карточки.
+local function drawHudFadeBand(x, y, w, h, color, alpha)
+    local overlap = w * 0.62
+    drawHudFadeRight(x, y, w * 0.72, h, color, alpha)
+    drawHudFadeLeft(x + w - overlap, y, overlap, h, color, alpha)
+end
 local HEALTH_COLOR = Color(83, 171, 101)
 local HEALTH_WARN = Color(207, 170, 75)
 local HEALTH_LOW = Color(196, 83, 70)
@@ -384,7 +391,10 @@ local function drawCompass(client, s)
     local perDegree = width / span
     local left = center - width / 2
 
-    surface.SetDrawColor(230, 232, 224, 52)
+    -- Тонкая тень отделяет шкалу от неба, светлая линия остаётся заметной и в тени.
+    surface.SetDrawColor(0, 0, 0, 145)
+    surface.DrawLine(left, lineY + 1, left + width, lineY + 1)
+    surface.SetDrawColor(239, 239, 231, 145)
     surface.DrawLine(left, lineY, left + width, lineY)
 
     local first = math.ceil((bearing - span / 2) / 5) * 5
@@ -395,12 +405,15 @@ local function drawCompass(client, s)
         local major = d % 15 == 0
         local tickHeight = major and math.floor(6 * s) or math.floor(3 * s)
 
-        surface.SetDrawColor(230, 232, 224, 115 * fade)
+        surface.SetDrawColor(0, 0, 0, 150 * fade)
+        surface.DrawLine(math.floor(x) + 1, lineY + 1, math.floor(x) + 1, lineY + tickHeight + 1)
+        surface.SetDrawColor(239, 239, 231, 185 * fade)
         surface.DrawLine(math.floor(x), lineY, math.floor(x), lineY + tickHeight)
 
         if (cardinals[d]) then
-            draw.SimpleText(cardinals[d], "mrpHudRank", x, topY, Color(239, 239, 231, 245 * fade),
-                TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleTextOutlined(cardinals[d], "mrpHudLabel", x, topY,
+                Color(250, 250, 244, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER,
+                1, Color(0, 0, 0, 185 * fade))
         end
     end
 
@@ -455,14 +468,11 @@ local function drawIdentity(client, character, s)
     name = fitHudText(name, "mrpHudId", w - 12 * s)
     rankLabel = fitHudText(rankLabel, "mrpHudRank", w - 12 * s)
 
-    -- Плашка плотнее у текста и мягко затухает к правому краю.
-    surface.SetDrawColor(HUD_BG)
-    surface.DrawRect(x, y, w * 0.54, h)
-    drawHudFadeRight(x + w * 0.36, y, w * 0.64, h, HUD_BG, 105)
-    drawHudFadeRight(x, y + h - 1, w, 1, HUD_EDGE, 36)
+    -- Только мягкая градиентная подложка; сплошной прямоугольной заливки нет.
+    drawHudFadeBand(x, y, w, h, Color(10, 12, 12), 105)
 
-    draw.SimpleText(name, "mrpHudId", x + 7 * s, y + 5 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-    draw.SimpleText(rankLabel, "mrpHudRank", x + 7 * s, y + 27 * s, HUD_MUTED, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+    hudText(name, "mrpHudId", x + 7 * s, y + 5 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+    hudText(rankLabel, "mrpHudRank", x + 7 * s, y + 27 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 end
 
 local displayedStamina
@@ -489,6 +499,11 @@ local function drawStatus(client, s)
     local staminaY = ScrH() - math.floor(65 * s)
     local crouchY = ScrH() - math.floor(31 * s)
     local healthColor = hp > 0.55 and HEALTH_COLOR or (hp > 0.25 and HEALTH_WARN or HEALTH_LOW)
+
+    -- Подложка только градиентная: помогает читать подписи и шкалы, не образуя карточку.
+    local panelY = healthY - 4 * s
+    local panelH = (staminaY - healthY) + 25 * s
+    drawHudFadeBand(x - 5 * s, panelY, width * 1.38, panelH, Color(10, 12, 12), 82)
 
     hudText("ЗДОРОВЬЕ", "mrpHudLabel", x, healthY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     hudBar(x, healthY + 15 * s, width, barH, hp, healthColor)
@@ -531,8 +546,8 @@ local function drawAmmo(client, s)
     local fadeH = 54 * s
     drawHudFadeLeft(fadeX, fadeY, fadeW, fadeH, Color(10, 12, 12), 112)
 
-    draw.SimpleText(clipText, "mrpHudAmmo", startX, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
-    draw.SimpleText(reserveText, "mrpHudReserve", startX + clipW + 2 * s, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
+    hudText(clipText, "mrpHudAmmo", startX, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
+    hudText(reserveText, "mrpHudReserve", startX + clipW + 2 * s, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
 
     -- Small magazine silhouette, matching the single bright marker in the reference.
     local iconX = right - iconW
@@ -549,7 +564,7 @@ local function drawAmmo(client, s)
 
     if (mode) then
         mode = fitHudText(mode, "mrpHudRank", math.min(128 * s, ScrW() * 0.16))
-        draw.SimpleText(mode, "mrpHudRank", right, ScrH() - 27 * s, HUD_TEXT, TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+        hudText(mode, "mrpHudRank", right, ScrH() - 27 * s, HUD_TEXT, TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
     end
 end
 
