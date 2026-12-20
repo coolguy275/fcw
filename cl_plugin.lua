@@ -530,7 +530,7 @@ local function drawAmmo(client, s)
     if (automatic != nil) then mode = automatic and "АВТО" or "ОДИНОЧНЫЙ" end
     local right = math.floor(ScrW() * 0.974)
     local baseline = ScrH() - math.floor(42 * s)
-    local iconW = math.floor(10 * s)
+    local iconW = math.floor(13 * s)
 
     surface.SetFont("mrpHudAmmo")
     local clipW = surface.GetTextSize(clipText)
@@ -549,18 +549,30 @@ local function drawAmmo(client, s)
     hudText(clipText, "mrpHudAmmo", startX, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
     hudText(reserveText, "mrpHudReserve", startX + clipW + 2 * s, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
 
-    -- Small magazine silhouette, matching the single bright marker in the reference.
+    -- Оригинальный силуэт магазина: чёткий контур и тонкая внутренняя риска, без внешнего ассета.
     local iconX = right - iconW
     local iconTop = baseline - 22 * s
+    local magazine = {
+        {x = iconX + 3 * s, y = iconTop},
+        {x = iconX + iconW - 1 * s, y = iconTop},
+        {x = iconX + iconW - 1 * s, y = iconTop + 15 * s},
+        {x = iconX + iconW - 4 * s, y = iconTop + 21 * s},
+        {x = iconX + 1 * s, y = iconTop + 21 * s},
+        {x = iconX + 1 * s, y = iconTop + 4 * s}
+    }
+    local outline = {}
+    for i, vertex in ipairs(magazine) do
+        outline[i] = {x = vertex.x + 1 * s, y = vertex.y + 1 * s}
+    end
+
     draw.NoTexture()
+    surface.SetDrawColor(0, 0, 0, 205)
+    surface.DrawPoly(outline)
     surface.SetDrawColor(HUD_TEXT)
-    surface.DrawPoly({
-        {x = iconX + 2 * s, y = iconTop},
-        {x = iconX + iconW, y = iconTop},
-        {x = iconX + iconW, y = iconTop + 16 * s},
-        {x = iconX + 7 * s, y = iconTop + 21 * s},
-        {x = iconX + 1 * s, y = iconTop + 21 * s}
-    })
+    surface.DrawPoly(magazine)
+    surface.SetDrawColor(70, 72, 67, 210)
+    surface.DrawLine(iconX + 4 * s, iconTop + 5 * s, iconX + iconW - 3 * s, iconTop + 5 * s)
+    surface.DrawLine(iconX + 4 * s, iconTop + 8 * s, iconX + iconW - 3 * s, iconTop + 8 * s)
 
     if (mode) then
         mode = fitHudText(mode, "mrpHudRank", math.min(128 * s, ScrW() * 0.16))
