@@ -414,6 +414,7 @@ local rankCodes = {
 local function drawIdentity(client, character, s)
     local callsign = tostring(character:GetCallsign() or "")
     local name = callsign != "" and callsign or tostring(M.Short(character) or "MILITARY RP")
+    name = name:utf8upper()
     local rank = tostring(character:GetRank() or "")
     local rankLabel = rankCodes[rank] or rank
     local x = math.floor(ScrW() * 0.026)
@@ -602,7 +603,7 @@ hook.Add("HUDPaint", "mrpPickupProgress", function()
     local y = ScrH() - 42 * s
     local label = fraction > 0
         and string.format("PICKING UP  %02d%%", math.floor(fraction * 100))
-        or "[E] PICK UP"
+        or "[E] HOLD TO PICK UP"
 
     draw.SimpleTextOutlined(label, "mrpHudPrompt", ScrW() / 2, y, HUD_TEXT,
         TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 1, HUD_SHADOW)
