@@ -356,7 +356,7 @@ local function hudBar(x, y, w, h, fraction, color)
     end
 end
 
-local cardinals = {[0] = "N", [45] = "NE", [90] = "E", [135] = "SE", [180] = "S", [225] = "SW", [270] = "W", [315] = "NW"}
+local cardinals = {[0] = "С", [45] = "СВ", [90] = "В", [135] = "ЮВ", [180] = "Ю", [225] = "ЮЗ", [270] = "З", [315] = "СЗ"}
 
 local function drawCompass(client, s)
     local bearing = (90 - client:EyeAngles().y) % 360
@@ -391,32 +391,32 @@ local function drawCompass(client, s)
     local bearingRounded = math.floor(bearing + 0.5) % 360
     local nearest = math.floor((bearingRounded + 22.5) / 45) * 45 % 360
     local direction = cardinals[nearest] or "N"
-    local bearingText = string.format("%s %03d", direction, bearingRounded)
+    local bearingText = string.format("%s %03d°", direction, bearingRounded)
     hudText(bearingText, "mrpHudLabel", center, math.floor(58 * s), HUD_TEXT, TEXT_ALIGN_CENTER)
 end
 
-local rankCodes = {
-    ["Рядовой"] = "PVT",
-    ["Ефрейтор"] = "CPL",
-    ["Младший сержант"] = "JSGT",
-    ["Сержант"] = "SGT",
-    ["Старший сержант"] = "SSG",
-    ["Старшина"] = "1SG",
-    ["Прапорщик"] = "WO",
-    ["Лейтенант"] = "LT",
-    ["Старший лейтенант"] = "1LT",
-    ["Капитан"] = "CPT",
-    ["Майор"] = "MAJ",
-    ["Подполковник"] = "LTC",
-    ["Полковник"] = "COL"
+local rankLabels = {
+    ["Рядовой"] = "РЯДОВОЙ",
+    ["Ефрейтор"] = "ЕФРЕЙТОР",
+    ["Младший сержант"] = "МЛ. СЕРЖАНТ",
+    ["Сержант"] = "СЕРЖАНТ",
+    ["Старший сержант"] = "СТ. СЕРЖАНТ",
+    ["Старшина"] = "СТАРШИНА",
+    ["Прапорщик"] = "ПРАПОРЩИК",
+    ["Лейтенант"] = "ЛЕЙТЕНАНТ",
+    ["Старший лейтенант"] = "СТ. ЛЕЙТЕНАНТ",
+    ["Капитан"] = "КАПИТАН",
+    ["Майор"] = "МАЙОР",
+    ["Подполковник"] = "ПОДПОЛКОВНИК",
+    ["Полковник"] = "ПОЛКОВНИК"
 }
 
 local function drawIdentity(client, character, s)
     local callsign = tostring(character:GetCallsign() or "")
-    local name = callsign != "" and callsign or tostring(M.Short(character) or "MILITARY RP")
+    local name = callsign != "" and callsign or tostring(M.Short(character) or "БОЕЦ")
     name = name:utf8upper()
     local rank = tostring(character:GetRank() or "")
-    local rankLabel = rankCodes[rank] or rank
+    local rankLabel = rankLabels[rank] or rank:utf8upper()
     local x = math.floor(ScrW() * 0.026)
     local y = math.floor(ScrH() * 0.146)
     local w = math.min(190 * s, ScrW() * 0.22)
@@ -447,13 +447,13 @@ local function drawStatus(client, s)
     local crouchY = ScrH() - math.floor(31 * s)
     local healthColor = hp > 0.55 and HEALTH_COLOR or (hp > 0.25 and HEALTH_WARN or HEALTH_LOW)
 
-    hudText("HEALTH", "mrpHudLabel", x, healthY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+    hudText("ЗДОРОВЬЕ", "mrpHudLabel", x, healthY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     hudBar(x, healthY + 15 * s, width, barH, hp, healthColor)
 
-    hudText("STAMINA", "mrpHudLabel", x, staminaY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+    hudText("ВЫНОСЛИВОСТЬ", "mrpHudLabel", x, staminaY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     hudBar(x, staminaY + 15 * s, width, barH, stamina, tired and HEALTH_WARN or STAMINA_COLOR)
 
-    hudText("CROUCH", "mrpHudLabel", x, crouchY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+    hudText("ПРИСЕД", "mrpHudLabel", x, crouchY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 end
 
 local function drawAmmo(client, s)
@@ -469,7 +469,7 @@ local function drawAmmo(client, s)
     local reserveText = "/" .. tostring(math.max(0, reserve))
     local automatic = weapon.Primary and weapon.Primary.Automatic
     local mode
-    if (automatic != nil) then mode = automatic and "AUTO" or "SEMI" end
+    if (automatic != nil) then mode = automatic and "АВТО" or "ОДИНОЧНЫЙ" end
     local right = math.floor(ScrW() * 0.974)
     local baseline = ScrH() - math.floor(42 * s)
     local iconW = math.floor(10 * s)
@@ -498,6 +498,7 @@ local function drawAmmo(client, s)
     })
 
     if (mode) then
+        mode = fitHudText(mode, "mrpHudRank", math.min(128 * s, ScrW() * 0.16))
         draw.SimpleText(mode, "mrpHudRank", right, ScrH() - 27 * s, HUD_TEXT, TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
     end
 end
@@ -540,10 +541,12 @@ function PLUGIN:HUDPaintBackground()
     local description = tostring((item.GetDescription and item:GetDescription()) or item.description or "")
     local s = hudScale()
     local w = math.min(380 * s, ScrW() * 0.32)
-    markupCache[description] = markupCache[description]
-        or markup.Parse("<font=mrpHudRank><color=225,228,220>" .. markup.Escape(description) .. "</color></font>", math.max(150, w - 18 * s))
+    local descriptionWidth = math.max(150, w - 18 * s)
+    local cacheKey = description .. "\n" .. tostring(math.floor(descriptionWidth))
+    markupCache[cacheKey] = markupCache[cacheKey]
+        or markup.Parse("<font=mrpHudRank><color=225,228,220>" .. markup.Escape(description) .. "</color></font>", descriptionWidth)
 
-    local text = markupCache[description]
+    local text = markupCache[cacheKey]
     local x, y = math.floor(ScrW() * 0.027), math.floor(ScrH() * 0.69)
     local headerH = math.floor(25 * s)
     local bodyH = text:GetHeight() + 10 * s
@@ -553,7 +556,8 @@ function PLUGIN:HUDPaintBackground()
     surface.SetDrawColor(HUD_EDGE)
     surface.DrawRect(x, y + headerH, w, 1)
 
-    hudText(item.name or "ITEM", "mrpHudLabel", x + 8 * s, y + 3 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+    local itemTitle = fitHudText(tostring(item.name or "ПРЕДМЕТ"), "mrpHudLabel", w - 16 * s)
+    hudText(itemTitle, "mrpHudLabel", x + 8 * s, y + 3 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     text:Draw(x + 8 * s, y + headerH + 5 * s)
 end
 
@@ -602,8 +606,9 @@ hook.Add("HUDPaint", "mrpPickupProgress", function()
     local fraction = holdStart and math.Clamp((CurTime() - holdStart) / M.pickupTime, 0, 1) or 0
     local y = ScrH() - 42 * s
     local label = fraction > 0
-        and string.format("PICKING UP  %02d%%", math.floor(fraction * 100))
-        or "[E] HOLD TO PICK UP"
+        and string.format("ПОДБОР  %02d%%", math.floor(fraction * 100))
+        or "УДЕРЖИВАЙТЕ E — ПОДОБРАТЬ"
+    label = fitHudText(label, "mrpHudPrompt", math.max(120, ScrW() - 32 * s))
 
     draw.SimpleTextOutlined(label, "mrpHudPrompt", ScrW() / 2, y, HUD_TEXT,
         TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 1, HUD_SHADOW)
