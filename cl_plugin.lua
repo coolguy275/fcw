@@ -756,8 +756,8 @@ hook.Add("HUDShouldDraw", "mrpTacticalAmmoSingleCounter", function(name)
     if (name != "CHudAmmo" and name != "CHudSecondaryAmmo") then return end
     if (!hudPluginActive()) then return end
 
-    -- Оба штатных счётчика подавляются только при успешном получении тех же данных,
-    -- которые использует drawAmmo(); если у оружия нет магазина, остаётся стандартный HUD.
+    -- Движковые CHudAmmo/CHudSecondaryAmmo подавляются только при доступности drawAmmo().
+    -- Helix fallback для этого случая отдельно управляется методом CanDrawAmmoHUD выше.
     if (customAmmoData(LocalPlayer())) then return false end
 end)
 
