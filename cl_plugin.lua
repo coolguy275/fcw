@@ -329,6 +329,21 @@ local function hudText(text, font, x, y, color, ax, ay)
     draw.SimpleText(text, font, x, y, color or HUD_TEXT, ax or TEXT_ALIGN_LEFT, ay or TEXT_ALIGN_CENTER)
 end
 
+-- Обрезаем длинные пользовательские строки по реальной ширине шрифта, а не по числу символов.
+local function fitHudText(text, font, maxWidth)
+    text = tostring(text or "")
+    surface.SetFont(font)
+    if (surface.GetTextSize(text) <= maxWidth) then return text end
+
+    local suffix = "…"
+    while (#text > 0) do
+        text = string.sub(text, 1, #text - 1)
+        if (surface.GetTextSize(text .. suffix) <= maxWidth) then return text .. suffix end
+    end
+
+    return suffix
+end
+
 local function hudBar(x, y, w, h, fraction, color, pulse)
     fraction = math.Clamp(tonumber(fraction) or 0, 0, 1)
     surface.SetDrawColor(255, 255, 255, 25)
@@ -459,6 +474,10 @@ function PLUGIN:HUDPaint()
     local callsign = tostring(character:GetCallsign() or "")
     local grid = string.format("GRID %d:%d", math.floor((position.x + 16384) / 1024), math.floor((position.y + 16384) / 1024))
     local roleLine = rank .. "  ·  " .. duty
+    shortName = fitHudText(shortName, "mrpHud", math.max(90, ScrW() * 0.15))
+    roleLine = fitHudText(roleLine, "mrpHudSm", ScrW() * 0.25)
+    area = fitHudText(area, "mrpHudLabel", math.min(250 * s, ScrW() * 0.32))
+    callsign = fitHudText(callsign, "mrpHudLabel", math.min(110 * s, ScrW() * 0.14))
 
     local w = math.min(math.max(350 * s, 280), ScrW() * 0.43)
     local h = math.floor(176 * s)
