@@ -334,11 +334,11 @@ local function drawHudFadeLeft(x, y, w, h, color, alpha)
     surface.DrawTexturedRect(x, y, w, h)
 end
 
--- Два встречных штатных градиента дают затемнение в середине без сплошной карточки.
+-- Один градиент на зону: встречное наложение двух материалов создавало тёмную полосу
+-- в области пересечения. Все координаты передаются в экранных пикселях и ограничены блоком.
 local function drawHudFadeBand(x, y, w, h, color, alpha)
-    local overlap = w * 0.62
-    drawHudFadeRight(x, y, w * 0.72, h, color, alpha)
-    drawHudFadeLeft(x + w - overlap, y, overlap, h, color, alpha)
+    if (w <= 0 or h <= 0) then return end
+    drawHudFadeRight(x, y, w, h, color, alpha)
 end
 local HEALTH_COLOR = Color(83, 171, 101)
 local HEALTH_WARN = Color(207, 170, 75)
@@ -411,9 +411,9 @@ local function drawCompass(client, s)
         surface.DrawLine(math.floor(x), lineY, math.floor(x), lineY + tickHeight)
 
         if (cardinals[d]) then
-            draw.SimpleTextOutlined(cardinals[d], "mrpHudLabel", x, topY,
-                Color(250, 250, 244, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER,
-                1, Color(0, 0, 0, 185 * fade))
+            -- То же семейство и характер тени, что у остальных подписей HUD.
+            hudText(cardinals[d], "mrpHudLabel", x, topY,
+                Color(250, 250, 244, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
     end
 
@@ -503,7 +503,8 @@ local function drawStatus(client, s)
     -- Подложка только градиентная: помогает читать подписи и шкалы, не образуя карточку.
     local panelY = healthY - 4 * s
     local panelH = (staminaY - healthY) + 25 * s
-    drawHudFadeBand(x - 5 * s, panelY, width * 1.38, panelH, Color(10, 12, 12), 82)
+    -- Подложка заканчивается сразу за концом шкал, а не тянется лишней полосой вправо.
+    drawHudFadeBand(x - 5 * s, panelY, width + 14 * s, panelH, Color(10, 12, 12), 96)
 
     hudText("ЗДОРОВЬЕ", "mrpHudLabel", x, healthY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     hudBar(x, healthY + 15 * s, width, barH, hp, healthColor)
@@ -511,7 +512,16 @@ local function drawStatus(client, s)
     hudText("ВЫНОСЛИВОСТЬ", "mrpHudLabel", x, staminaY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     hudBar(x, staminaY + 15 * s, width, barH, displayedStamina, tired and HEALTH_WARN or STAMINA_COLOR)
 
-    hudText("ПРИСЕД", "mrpHudLabel", x, crouchY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+    -- Оригинальная пиктограмма приседания отображается только при фактическом Crouching().
+    if (client:Crouching()) then
+        local ixPos, iyPos = x + 7 * s, crouchY + 8 * s
+        surface.SetDrawColor(HUD_TEXT)
+        surface.DrawCircle(ixPos, iyPos - 3 * s, 2.4 * s, HUD_TEXT.r, HUD_TEXT.g, HUD_TEXT.b, HUD_TEXT.a)
+        surface.DrawLine(ixPos - 1 * s, iyPos, ixPos + 5 * s, iyPos + 2 * s)
+        surface.DrawLine(ixPos + 2 * s, iyPos + 1 * s, ixPos + 6 * s, iyPos + 5 * s)
+        surface.DrawLine(ixPos + 1 * s, iyPos + 1 * s, ixPos - 3 * s, iyPos + 5 * s)
+        surface.DrawLine(ixPos + 5 * s, iyPos + 2 * s, ixPos + 9 * s, iyPos + 5 * s)
+    end
 end
 
 local function drawAmmo(client, s)
@@ -530,7 +540,7 @@ local function drawAmmo(client, s)
     if (automatic != nil) then mode = automatic and "АВТО" or "ОДИНОЧНЫЙ" end
     local right = math.floor(ScrW() * 0.974)
     local baseline = ScrH() - math.floor(42 * s)
-    local iconW = math.floor(20 * s)
+    local iconW = math.floor(24 * s)
 
     surface.SetFont("mrpHudAmmo")
     local clipW = surface.GetTextSize(clipText)
@@ -549,38 +559,44 @@ local function drawAmmo(client, s)
     hudText(clipText, "mrpHudAmmo", startX, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
     hudText(reserveText, "mrpHudReserve", startX + clipW + 2 * s, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
 
-    -- Оригинальная пиктограмма трёх патронов: читаемый силуэт без внешних ассетов.
+    -- Адаптация Bullets by Lorc: три слитных силуэта пуль, нарисованных примитивами.
+    -- Геометрия упрощена для маленького HUD; SVG не требуется движку.
     local iconX = right - iconW
     local iconTop = baseline - 23 * s
     draw.NoTexture()
 
-    local function drawCartridge(x, y, width, height, color)
-        local shape = {
-            {x = x + width * 0.5, y = y},
-            {x = x + width - 1 * s, y = y + 4 * s},
-            {x = x + width - 1 * s, y = y + height - 4 * s},
-            {x = x + width, y = y + height},
-            {x = x, y = y + height},
-            {x = x + 1 * s, y = y + height - 4 * s},
-            {x = x + 1 * s, y = y + 4 * s}
+    local function drawBullet(cx, cy, width, height, angle, color)
+        local points = {
+            {-width * 0.5, -height * 0.5 + 5 * s},
+            {-width * 0.5, height * 0.5 - 2 * s},
+            {width * 0.5, height * 0.5 - 2 * s},
+            {width * 0.5, -height * 0.5 + 5 * s},
+            {0, -height * 0.5}
         }
-        local shadow = {}
-        for i, vertex in ipairs(shape) do
-            shadow[i] = {x = vertex.x + 0.8 * s, y = vertex.y + 0.8 * s}
+        local rad = math.rad(angle)
+        local cs, sn = math.cos(rad), math.sin(rad)
+        local poly, shadow = {}, {}
+        for i, point in ipairs(points) do
+            local px = point[1] * cs - point[2] * sn
+            local py = point[1] * sn + point[2] * cs
+            poly[i] = {x = cx + px, y = cy + py}
+            shadow[i] = {x = cx + px + 0.8 * s, y = cy + py + 0.8 * s}
         end
 
-        surface.SetDrawColor(0, 0, 0, 210)
+        surface.SetDrawColor(0, 0, 0, 205)
         surface.DrawPoly(shadow)
         surface.SetDrawColor(color)
-        surface.DrawPoly(shape)
-        surface.SetDrawColor(55, 58, 53, 225)
-        surface.DrawLine(x + 1.5 * s, y + height - 4 * s, x + width - 1.5 * s, y + height - 4 * s)
+        surface.DrawPoly(poly)
+        -- Тонкая линия основания отличает гильзу от носика даже при малом масштабе.
+        local baseY = cy + height * 0.5 - 2 * s
+        surface.SetDrawColor(55, 58, 53, 220)
+        surface.DrawLine(cx - width * 0.35, baseY, cx + width * 0.35, baseY)
     end
 
-    -- Небольшое смещение по высоте разделяет силуэты и сохраняет читаемость в масштабе HUD.
-    drawCartridge(iconX + 1 * s, iconTop + 3 * s, 6 * s, 18 * s, Color(184, 187, 178))
-    drawCartridge(iconX + 7 * s, iconTop, 6 * s, 21 * s, HUD_TEXT)
-    drawCartridge(iconX + 13 * s, iconTop + 3 * s, 6 * s, 18 * s, Color(184, 187, 178))
+    local centerY = iconTop + 11 * s
+    drawBullet(iconX + 5 * s, centerY + 1 * s, 6 * s, 19 * s, -15, Color(184, 187, 178))
+    drawBullet(iconX + 12 * s, centerY, 6 * s, 21 * s, 0, HUD_TEXT)
+    drawBullet(iconX + 19 * s, centerY + 1 * s, 6 * s, 19 * s, 15, Color(184, 187, 178))
 
     if (mode) then
         mode = fitHudText(mode, "mrpHudRank", math.min(128 * s, ScrW() * 0.16))
@@ -599,6 +615,68 @@ function PLUGIN:HUDPaint()
     drawStatus(client, s)
     drawAmmo(client, s)
 end
+
+
+-- ===== Toggle-приседание и единственный источник счётчика патронов =====
+local crouchToggle = false
+
+local function crouchToggleBlocked(client)
+    if (!IsValid(client) or !client:Alive() or !client:GetCharacter() or client:InVehicle()) then return true end
+    if (vgui.CursorVisible() or (gui and gui.IsGameUIVisible and gui.IsGameUIVisible())) then return true end
+    if (IsValid(ix.gui.menu) or IsValid(ix.gui.mrpMenu)) then return true end
+    if (IsValid(ix.gui.chat) and ix.gui.chat:IsVisible()) then return true end
+    return false
+end
+
+local function hudPluginActive()
+    if (!ix or !ix.plugin or !ix.plugin.list) then return false end
+    for _, plugin in pairs(ix.plugin.list) do
+        if (plugin == PLUGIN) then return true end
+    end
+    return false
+end
+
+-- Ctrl обычно отправляет +duck. Перехватываем только эту команду, когда игровой ввод активен.
+hook.Add("PlayerBindPress", "mrpTacticalCrouchToggle", function(client, bind, pressed)
+    if (!hudPluginActive()) then crouchToggle = false return end
+    if (client != LocalPlayer() or !string.find(string.lower(bind or ""), "+duck", 1, true)) then return end
+    if (crouchToggleBlocked(client)) then
+        crouchToggle = false
+        return
+    end
+
+    if (pressed) then crouchToggle = !crouchToggle end
+    return true
+end)
+
+-- Передаём IN_DUCK через пользовательскую команду, не меняя серверные данные/ядро Helix.
+hook.Add("CreateMove", "mrpTacticalCrouchToggle", function(cmd)
+    local client = LocalPlayer()
+    if (!hudPluginActive() or crouchToggleBlocked(client)) then
+        crouchToggle = false
+        return
+    end
+
+    if (crouchToggle and client:OnGround()) then
+        cmd:SetButtons(bit.bor(cmd:GetButtons(), IN_DUCK))
+    end
+end)
+
+-- В стандартном HUD Garry's Mod есть отдельная отрисовка CHudAmmo.
+-- Скрываем её только когда наш собственный счётчик действительно может быть показан.
+hook.Add("HUDShouldDraw", "mrpTacticalAmmoSingleCounter", function(name)
+    if (name != "CHudAmmo" and name != "CHudSecondaryAmmo") then return end
+    if (!hudPluginActive()) then return end
+
+    local client = LocalPlayer()
+    if (!IsValid(client) or !client:GetCharacter() or !client:Alive()
+        or IsValid(ix.gui.menu) or IsValid(ix.gui.mrpMenu)) then return end
+
+    local weapon = client:GetActiveWeapon()
+    if (IsValid(weapon) and weapon:Clip1() != nil and weapon:Clip1() >= 0) then
+        return false
+    end
+end)
 
 -- ===== Осмотр предмета: компактная информационная плашка =====
 local function lookedItem()
