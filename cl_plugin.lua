@@ -506,7 +506,7 @@ local function updateCrouchIconAnimation(client, hudEnabled)
 
     -- Вставание анимируется плавно; появление начинается только при фактическом приседании.
     local target = client:Crouching() and 1 or 0
-    local speed = target > crouchAnim.progress and 9 or 12
+    local speed = target > crouchAnim.progress and 9 or 7
     crouchAnim.progress = math.Approach(crouchAnim.progress, target, dt * speed)
 
     if (target == 0 and crouchAnim.progress < 0.01) then
