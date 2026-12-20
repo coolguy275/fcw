@@ -56,6 +56,17 @@ local function stylePanel(panel)
     elseif (firstTime and (class == "dbutton" or class == "ixbutton" or class == "dtab")) then
         if (panel.SetFont) then panel:SetFont(SMALL_FONT) end
         if (panel.SetTextColor) then panel:SetTextColor(Color(222, 222, 215)) end
+        if (panel.GetText and panel.SetText) then
+            local tab = string.upper(string.Trim(panel:GetText() or ""))
+            local labels = {
+                ["IC"] = "ЛОК", ["LOCAL"] = "ЛОК", ["LOCAL CHAT"] = "ЛОК",
+                ["RADIO"] = "РАДИО", ["TEAM"] = "РАДИО",
+                ["OOC"] = "ООС", ["GLOBAL"] = "ОБЩ", ["SAY"] = "ОБЩ",
+                ["YELL"] = "КРИК", ["WHISPER"] = "ШЁПОТ",
+                ["COMMAND"] = "КОМАНДОВАНИЕ"
+            }
+            if (labels[tab]) then panel:SetText(labels[tab]) end
+        end
         panel.Paint = function(self, w, h)
             if (self:IsHovered()) then
                 surface.SetDrawColor(255, 255, 255, 18)
