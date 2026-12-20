@@ -1,15 +1,13 @@
 if (SERVER) then return end
 
--- Компактный временный список выбора оружия (колёсико мыши, клавиши 1-5, ЛКМ подтверждает выбор).
+-- Выбор оружия в стиле Helix (колёсико мыши, клавиши 1-5, ЛКМ подтверждает выбор колёсиком).
 -- Классический список GMod скрывается; стандартный wepselect Helix, если он есть, отключается, чтобы не было двух списков.
 local PLUGIN = PLUGIN
 local M = ix.mrp
-local HUD_FONT_FAMILY = "Roboto"
 
 local ORDER = {"primary", "heavy", "secondary", "melee", "grenade", "medkit"}
-local state = {index = 1, alpha = 0, alphaDelta = 0, fade = 0}
 
--- Русские названия для стандартного оружия GMod; классы остаются исходными.
+-- Русские названия стандартного оружия GMod сохранены отдельно от визуального редизайна.
 local DEFAULT_WEAPON_NAMES = {
     weapon_physgun = "ФИЗИЧЕСКАЯ ПУШКА",
     weapon_physcannon = "ГРАВИТАЦИОННАЯ ПУШКА",
@@ -27,29 +25,10 @@ local DEFAULT_WEAPON_NAMES = {
     weapon_slam = "ЗАРЯД СЛЭМ"
 }
 
-local function createWeaponHudFonts()
-    local s = math.Clamp(ScrH() / 768, 0.8, 1.35)
-    surface.CreateFont("mrpWepSelect", {font = HUD_FONT_FAMILY, size = math.max(11, math.floor(13 * s + 0.5)), weight = 500, extended = true, antialias = true})
-end
+local state = {index = 1, delta = 1, alpha = 0, alphaDelta = 0, fade = 0}
+local matrixScale = Vector(1, 1, 0)
 
-createWeaponHudFonts()
-hook.Add("OnScreenSizeChanged", "mrpWepSelectFonts", createWeaponHudFonts)
-
-local function fitWeaponText(text, font, maxWidth)
-    text = tostring(text or "")
-    surface.SetFont(font)
-    if (surface.GetTextSize(text) <= maxWidth) then return text end
-
-    local suffix = "…"
-    local length = utf8.len(text) or #text
-    while (length > 0) do
-        length = length - 1
-        text = utf8.sub(text, 1, length)
-        if (surface.GetTextSize(text .. suffix) <= maxWidth) then return text .. suffix end
-    end
-
-    return suffix
-end
+surface.CreateFont("mrpWepSelect", {font = "Roboto", size = math.max(26, ScreenScale(14)), weight = 1000, extended = true})
 
 hook.Add("InitializedPlugins", "mrpDisableWepselect", function()
     local other = ix.plugin.list and ix.plugin.list.wepselect
@@ -169,54 +148,41 @@ hook.Add("HUDPaint", "mrpWepSelect", function()
 
     local frameTime = FrameTime()
     state.alphaDelta = Lerp(frameTime * 10, state.alphaDelta, state.alpha)
+
     local fraction = state.alphaDelta
     if (fraction <= 0.01) then return end
 
     local list = entries()
     if (#list == 0) then state.alpha = 0 return end
+
     state.index = math.Clamp(state.index, 1, #list)
+    state.delta = Lerp(frameTime * 12, state.delta, state.index)
 
-    local s = math.Clamp(ScrH() / 768, 0.8, 1.35)
-    local rowH = math.floor(25 * s)
-    local firstIndex = math.max(1, state.index - 2)
-    local lastIndex = math.min(#list, state.index + 2)
-    local count = lastIndex - firstIndex + 1
-    local pad = math.floor(5 * s)
-    local panelW = math.min(250 * s, math.max(180 * s, ScrW() * 0.22))
-    local panelH = count * rowH + pad * 2
-    local margin = math.floor(ScrW() * 0.026)
-    local x = ScrW() - panelW - margin
-    local y = ScrH() - panelH - math.floor(83 * s)
-    local alpha = 255 * fraction
+    local x, y = ScrW() * 0.5, ScrH() * 0.5
+    local spacing = math.pi * 0.85
+    local radius = 240 * fraction
+    local shiftX = ScrW() * 0.02
+    local accent = ix.config.Get("color")
 
-    -- The selector uses the same low-profile treatment as the HUD and stays above the ammo block.
-    surface.SetDrawColor(10, 12, 12, 120 * fraction)
-    surface.DrawRect(x, y, panelW, panelH)
-    surface.SetDrawColor(255, 255, 255, 30 * fraction)
-    surface.DrawOutlinedRect(x, y, panelW, panelH, 1)
+    surface.SetFont("mrpWepSelect")
 
-    for i = firstIndex, lastIndex do
-        local entry = list[i]
-        local row = i - firstIndex
-        local ry = y + pad + row * rowH
-        local selected = i == state.index
-        local key = entry.slot and table.KeyFromValue(M.hotkeys, entry.slot)
-        local keyText = key and (tostring(key % 10) .. "  ") or ""
-        local rawLabel = (keyText .. tostring(entry.name or "")):utf8upper()
-        local label = fitWeaponText(rawLabel, "mrpWepSelect", panelW - pad * 2 - 8 * s)
+    for i, entry in ipairs(list) do
+        local theta = (i - state.delta) * 0.1
+        local color = ColorAlpha(i == state.index and accent or color_white, (255 - math.abs(theta * 3) * 255) * fraction)
+        local number = entry.slot and table.KeyFromValue(M.hotkeys, entry.slot)
+        local name = ((number and (number % 10 .. "  ") or "") .. entry.name):utf8upper()
+        local _, ty = surface.GetTextSize(name)
+        local scale = 1 - math.abs(theta * 2)
 
-        if (selected) then
-            surface.SetDrawColor(255, 255, 255, 22 * fraction)
-            surface.DrawRect(x + pad, ry, panelW - pad * 2, rowH)
-            surface.SetDrawColor(83, 171, 101, alpha)
-            surface.DrawRect(x + pad, ry, math.max(2, math.floor(2 * s)), rowH)
-        end
+        local matrix = Matrix()
+        matrix:Translate(Vector(
+            shiftX + x + math.cos(theta * spacing + math.pi) * radius + radius,
+            y + math.sin(theta * spacing + math.pi) * radius - ty / 2, 1))
+        matrix:Scale(matrixScale * scale)
 
-        local textColor = selected and Color(239, 239, 231) or Color(168, 171, 163)
-        draw.SimpleText(label, "mrpWepSelect",
-            x + pad + 7 * s, ry + rowH * 0.5,
-            Color(textColor.r, textColor.g, textColor.b, alpha),
-            TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        cam.PushModelMatrix(matrix)
+            ix.util.DrawText(name, 2, ty / 2, color, 0, 1, "mrpWepSelect")
+        cam.PopModelMatrix()
     end
 
     if (state.fade < CurTime() and state.alpha > 0) then state.alpha = 0 end
