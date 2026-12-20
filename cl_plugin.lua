@@ -551,9 +551,9 @@ local function drawAmmo(client, s)
 
     -- Компактная подложка за числами и режимом огня, затухающая влево.
     local fadeX = math.max(0, startX - 20 * s)
-    local fadeY = baseline - 31 * s
+    local fadeY = baseline - 33 * s
     local fadeW = right - fadeX
-    local fadeH = 54 * s
+    local fadeH = 60 * s
     drawHudFadeLeft(fadeX, fadeY, fadeW, fadeH, Color(10, 12, 12), 112)
 
     hudText(clipText, "mrpHudAmmo", startX, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
