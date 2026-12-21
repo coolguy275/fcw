@@ -1,17 +1,31 @@
 local PLUGIN = PLUGIN
-local YELLOW = Color(235, 225, 110)
+
+local CHAT_RANKS = {
+    ["Private"] = "Рядовой", ["Private First Class"] = "Ефрейтор",
+    ["Corporal"] = "Ефрейтор", ["Junior Sergeant"] = "Младший сержант",
+    ["Sergeant"] = "Сержант", ["Senior Sergeant"] = "Старший сержант",
+    ["First Sergeant"] = "Старшина", ["Warrant Officer"] = "Прапорщик",
+    ["Lieutenant"] = "Лейтенант", ["Senior Lieutenant"] = "Старший лейтенант",
+    ["Captain"] = "Капитан", ["Major"] = "Майор",
+    ["Lieutenant Colonel"] = "Подполковник", ["Colonel"] = "Полковник"
+}
 
 local function icName(client)
     local c = client:GetCharacter()
     local callsign = c:GetCallsign()
-    local text = string.format("%s | %s", ix.mrp.Short(c), c:GetRank())
+    local rank = tostring(c:GetRank() or "")
+    rank = CHAT_RANKS[rank] or rank
+    local text = string.format("%s | %s", ix.mrp.Short(c), rank)
 
     if (callsign and callsign != "") then text = text .. string.format(' | "%s"', callsign) end
 
     return text
 end
 
-local function speech(verb)
+local CHANNEL = Color(158, 162, 155)
+local SPEAKER = Color(222, 216, 173)
+
+local function speech(verb, channel)
     return function(self, speaker, text)
         if (!IsValid(speaker) or !speaker:GetCharacter()) then return end
         local name = icName(speaker)
@@ -22,7 +36,7 @@ local function speech(verb)
             name = "[" .. description .. "]"
         end
 
-        chat.AddText(YELLOW, string.format('%s %s "%s"', name, verb, text))
+        chat.AddText(CHANNEL, "[" .. channel .. "] ", SPEAKER, name, CHANNEL, " · ", color_white, text)
     end
 end
 
@@ -32,15 +46,19 @@ local function hasRadio(client)
 end
 
 function PLUGIN:InitializedChatClasses()
-    for class, verb in pairs({ic = "говорит", w = "шепчет", y = "кричит"}) do
-        ix.chat.classes[class].OnChatAdd = speech(verb)
+    for class, data in pairs({
+        ic = {verb = "говорит", channel = "ЛОК"},
+        w = {verb = "шепчет", channel = "ШЁПОТ"},
+        y = {verb = "кричит", channel = "КРИК"}
+    }) do
+        ix.chat.classes[class].OnChatAdd = speech(data.verb, data.channel)
     end
 
     ix.chat.classes.ooc.OnChatAdd = function(self, speaker, text)
         if (!IsValid(speaker) or !speaker:GetCharacter()) then return end
 
-        chat.AddText(Material("icon16/user_suit.png"), Color(225, 45, 45), "[OOC] ",
-            ix.mrp.sides[ix.mrp.Side(speaker)].color, ix.mrp.FullName(speaker), color_white, ": " .. text)
+        chat.AddText(CHANNEL, "[ООС] ", SPEAKER,
+            ix.mrp.FullName(speaker), CHANNEL, " · ", color_white, text)
     end
 
     ix.chat.Register("radio", {
@@ -56,7 +74,7 @@ function PLUGIN:InitializedChatClasses()
         end,
         OnChatAdd = function(self, speaker, text)
             if (!IsValid(speaker) or !speaker:GetCharacter()) then return end
-            chat.AddText(Color(40, 200, 70), "[Радио] " .. icName(speaker), color_white, ": " .. text)
+            chat.AddText(CHANNEL, "[РАДИО] ", SPEAKER, icName(speaker), CHANNEL, " · ", color_white, text)
         end
     })
 
@@ -99,7 +117,7 @@ function PLUGIN:InitializedChatClasses()
         end,
         OnChatAdd = function(self, speaker, text)
             if (!IsValid(speaker) or !speaker:GetCharacter()) then return end
-            chat.AddText(Color(255, 170, 40), "[Командование] " .. icName(speaker), color_white, ": " .. text)
+            chat.AddText(CHANNEL, "[КОМАНДОВАНИЕ] ", SPEAKER, icName(speaker), CHANNEL, " · ", color_white, text)
         end
     })
 
@@ -116,7 +134,7 @@ function PLUGIN:InitializedChatClasses()
 end
 
 ix.command.Add("Mute", {
-    description = "Мьют OOC: игрок, минуты (0 = снять), причина",
+    description = "Мьют ООС: игрок, минуты (0 = снять), причина",
     OnCheckAccess = function(self, client) return client:IsAdmin() or ix.mrp.IsCmd(client) end,
     arguments = {ix.type.player, ix.type.number, bit.bor(ix.type.text, ix.type.optional)},
     OnRun = function(self, client, target, minutes, reason)
@@ -124,13 +142,13 @@ ix.command.Add("Mute", {
         minutes = math.floor(math.Clamp(minutes, 0, 10080))
         target:SetData("mrpMute", minutes > 0 and os.time() + minutes * 60 or nil)
 
-        local duration = minutes % 60 == 0 and (minutes / 60) .. (minutes == 60 and " hour" or " hours")
-            or minutes .. " min"
+        local duration = minutes % 60 == 0 and (minutes / 60) .. " ч"
+            or minutes .. " мин"
 
         ix.chat.Send(client, "mrpmute", "-", false, nil, {
             admin = client:GetCharacter() and ix.mrp.FullName(client) or client:Name(),
             target = target:GetCharacter() and ix.mrp.FullName(target) or target:Name(),
-            minutes = minutes, duration = duration, reason = reason or "ChatRule"
+            minutes = minutes, duration = duration, reason = reason or "Правила чата"
         })
     end
 })

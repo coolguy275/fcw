@@ -6,6 +6,25 @@ local PLUGIN = PLUGIN
 local M = ix.mrp
 
 local ORDER = {"primary", "heavy", "secondary", "melee", "grenade", "medkit"}
+
+-- Русские названия стандартного оружия GMod сохранены отдельно от визуального редизайна.
+local DEFAULT_WEAPON_NAMES = {
+    weapon_physgun = "ФИЗИЧЕСКАЯ ПУШКА",
+    weapon_physcannon = "ГРАВИТАЦИОННАЯ ПУШКА",
+    weapon_crowbar = "МОНТИРОВКА",
+    weapon_pistol = "ПИСТОЛЕТ",
+    ["weapon_357"] = "РЕВОЛЬВЕР",
+    weapon_smg1 = "ПИСТОЛЕТ-ПУЛЕМЁТ",
+    weapon_ar2 = "ИМПУЛЬСНАЯ ВИНТОВКА",
+    weapon_shotgun = "ДРОБОВИК",
+    weapon_crossbow = "АРБАЛЕТ",
+    weapon_frag = "ОСКОЛОЧНАЯ ГРАНАТА",
+    weapon_rpg = "РЕАКТИВНЫЙ ГРАНАТОМЁТ",
+    weapon_stunstick = "ЭЛЕКТРОДУБИНКА",
+    weapon_bugbait = "ПРИМАНКА",
+    weapon_slam = "ЗАРЯД СЛЭМ"
+}
+
 local state = {index = 1, delta = 1, alpha = 0, alphaDelta = 0, fade = 0}
 local matrixScale = Vector(1, 1, 0)
 
@@ -50,7 +69,9 @@ local function entries()
     end
 
     for _, weapon in ipairs(client:GetWeapons()) do
-        add(weapon:GetClass(), language.GetPhrase(weapon:GetPrintName()))
+        local class = weapon:GetClass()
+        local name = DEFAULT_WEAPON_NAMES[class] or language.GetPhrase(weapon:GetPrintName())
+        add(class, name)
     end
 
     return list
