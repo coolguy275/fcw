@@ -222,8 +222,8 @@ function PLUGIN:PostDrawOpaqueRenderables(_, bSkybox)
 end
 
 -- ===== Плашка игрока при наведении =====
-surface.CreateFont("mrpName", {font = HUD_FONT_FAMILY, size = math.max(16, ScreenScale(6)), weight = 700, extended = true, antialias = true})
-surface.CreateFont("mrpDesc", {font = HUD_FONT_FAMILY, size = math.max(13, ScreenScale(4.5)), weight = 500, extended = true, antialias = true})
+surface.CreateFont("mrpName", {font = HUD_FONT_FAMILY, size = math.max(17, ScreenScale(6.2)), weight = 800, extended = true, antialias = true})
+surface.CreateFont("mrpDesc", {font = HUD_FONT_FAMILY, size = math.max(14, ScreenScale(4.8)), weight = 600, extended = true, antialias = true})
 
 local plate, plateAlpha, plateText, plateMarkup = nil, 0, nil, nil
 
@@ -269,12 +269,15 @@ hook.Add("HUDPaint", "mrpNameplate", function()
         local boxW, boxH = nameWidth + 26 * s, nameHeight + 10 * s
         local boxX, boxY = x - boxW / 2, y
 
-        surface.SetDrawColor(9, 13, 12, 225)
+        surface.SetDrawColor(7, 10, 9, 238)
         surface.DrawRect(boxX, boxY, boxW, boxH)
-        surface.SetDrawColor(accent.r, accent.g, accent.b, 235)
+        surface.SetDrawColor(accent.r, accent.g, accent.b, 245)
         surface.DrawRect(boxX, boxY, math.max(2, 3 * s), boxH)
-        surface.SetDrawColor(255, 255, 255, 24)
+        surface.SetDrawColor(255, 255, 255, 46)
         surface.DrawOutlinedRect(boxX, boxY, boxW, boxH, 1)
+        surface.SetDrawColor(255, 255, 255, 42)
+        surface.DrawRect(boxX + 4 * s, boxY, math.max(1, boxW - 4 * s), math.max(1, s))
+        draw.SimpleText(plate.name, "mrpName", x + s, boxY + boxH / 2 + s, Color(0, 0, 0, 225), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         draw.SimpleText(plate.name, "mrpName", x, boxY + boxH / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         nameHeight = boxH
     end
@@ -283,10 +286,12 @@ hook.Add("HUDPaint", "mrpNameplate", function()
     local dw, dh = math.min(textW + 22 * s, ScrW() * 0.5), textH + 12 * s
     local dy = y + nameHeight + 5 * s
 
-    surface.SetDrawColor(9, 13, 12, 210)
+    surface.SetDrawColor(7, 10, 9, 228)
     surface.DrawRect(x - dw / 2, dy, dw, dh)
-    surface.SetDrawColor(255, 255, 255, 22)
+    surface.SetDrawColor(255, 255, 255, 42)
     surface.DrawOutlinedRect(x - dw / 2, dy, dw, dh, 1)
+    surface.SetDrawColor(255, 255, 255, 35)
+    surface.DrawRect(x - dw / 2 + 2 * s, dy, math.max(1, dw - 2 * s), math.max(1, s))
     plate.text:Draw(x - textW / 2, dy + 6 * s, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, 255 * plateAlpha)
     surface.SetAlphaMultiplier(1)
 end)
@@ -303,21 +308,21 @@ end
 
 local function createHudFonts()
     local s = hudScale()
-    surface.CreateFont("mrpHudId", {font = HUD_FONT_FAMILY, size = math.max(14, math.floor(17 * s + 0.5)), weight = 500, extended = true, antialias = true})
-    surface.CreateFont("mrpHudRank", {font = HUD_FONT_FAMILY, size = math.max(10, math.floor(11 * s + 0.5)), weight = 500, extended = true, antialias = true})
-    surface.CreateFont("mrpHudLabel", {font = HUD_FONT_FAMILY, size = math.max(10, math.floor(12 * s + 0.5)), weight = 500, extended = true, antialias = true})
-    surface.CreateFont("mrpHudPrompt", {font = HUD_FONT_FAMILY, size = math.max(11, math.floor(12 * s + 0.5)), weight = 500, extended = true, antialias = true})
-    surface.CreateFont("mrpHudAmmo", {font = HUD_FONT_FAMILY, size = math.max(22, math.floor(30 * s + 0.5)), weight = 700, extended = true, antialias = true})
-    surface.CreateFont("mrpHudReserve", {font = HUD_FONT_FAMILY, size = math.max(14, math.floor(19 * s + 0.5)), weight = 500, extended = true, antialias = true})
+    surface.CreateFont("mrpHudId", {font = HUD_FONT_FAMILY, size = math.max(15, math.floor(18 * s + 0.5)), weight = 700, extended = true, antialias = true})
+    surface.CreateFont("mrpHudRank", {font = HUD_FONT_FAMILY, size = math.max(11, math.floor(12 * s + 0.5)), weight = 600, extended = true, antialias = true})
+    surface.CreateFont("mrpHudLabel", {font = HUD_FONT_FAMILY, size = math.max(10, math.floor(12 * s + 0.5)), weight = 600, extended = true, antialias = true})
+    surface.CreateFont("mrpHudPrompt", {font = HUD_FONT_FAMILY, size = math.max(11, math.floor(13 * s + 0.5)), weight = 600, extended = true, antialias = true})
+    surface.CreateFont("mrpHudAmmo", {font = HUD_FONT_FAMILY, size = math.max(23, math.floor(31 * s + 0.5)), weight = 800, extended = true, antialias = true})
+    surface.CreateFont("mrpHudReserve", {font = HUD_FONT_FAMILY, size = math.max(14, math.floor(19 * s + 0.5)), weight = 600, extended = true, antialias = true})
 end
 
 createHudFonts()
 hook.Add("OnScreenSizeChanged", "mrpHudFonts", createHudFonts)
 
-local HUD_TEXT = Color(239, 239, 231)
-local HUD_MUTED = Color(195, 197, 190)
-local HUD_BG = Color(10, 12, 12, 105)
-local HUD_EDGE = Color(255, 255, 255, 36)
+local HUD_TEXT = Color(249, 249, 243)
+local HUD_MUTED = Color(213, 216, 207)
+local HUD_BG = Color(7, 9, 9, 125)
+local HUD_EDGE = Color(255, 255, 255, 54)
 -- Штатные Source-градиенты: gradient-r даёт плотный край слева и fade вправо,
 -- gradient-l — плотный край справа и fade влево. Материалы создаются один раз.
 local HUD_GRADIENT_R = Material("vgui/gradient-r")
@@ -342,15 +347,21 @@ local function drawHudFadeBand(x, y, w, h, color, alpha)
     if (w <= 0 or h <= 0) then return end
     drawHudFadeRight(x, y, w, h, color, alpha)
 end
-local HEALTH_COLOR = Color(83, 171, 101)
-local HEALTH_WARN = Color(207, 170, 75)
-local HEALTH_LOW = Color(196, 83, 70)
-local STAMINA_COLOR = Color(210, 192, 92)
-local HUD_SHADOW = Color(0, 0, 0, 190)
+local HEALTH_COLOR = Color(88, 190, 106)
+local HEALTH_WARN = Color(231, 183, 70)
+local HEALTH_LOW = Color(224, 76, 62)
+local STAMINA_COLOR = Color(224, 205, 91)
+local HUD_SHADOW = Color(0, 0, 0, 235)
+local HUD_SHADOW_SOFT = Color(0, 0, 0, 155)
 
 local function hudText(text, font, x, y, color, ax, ay)
-    draw.SimpleText(text, font, x + 1, y + 1, HUD_SHADOW, ax or TEXT_ALIGN_LEFT, ay or TEXT_ALIGN_CENTER)
-    draw.SimpleText(text, font, x, y, color or HUD_TEXT, ax or TEXT_ALIGN_LEFT, ay or TEXT_ALIGN_CENTER)
+    local scale = hudScale()
+    local alignX, alignY = ax or TEXT_ALIGN_LEFT, ay or TEXT_ALIGN_CENTER
+
+    -- Два небольших слоя тени держат текст читаемым и на светлых, и на тёмных сценах.
+    draw.SimpleText(text, font, x + 2 * scale, y + 2 * scale, HUD_SHADOW, alignX, alignY)
+    draw.SimpleText(text, font, x + scale, y + scale, HUD_SHADOW_SOFT, alignX, alignY)
+    draw.SimpleText(text, font, x, y, color or HUD_TEXT, alignX, alignY)
 end
 
 local function fitHudText(text, font, maxWidth)
@@ -372,12 +383,19 @@ end
 -- Thin unframed bars, matching the reference's low visual weight.
 local function hudBar(x, y, w, h, fraction, color)
     fraction = math.Clamp(tonumber(fraction) or 0, 0, 1)
-    surface.SetDrawColor(0, 0, 0, 125)
+    surface.SetDrawColor(0, 0, 0, 220)
+    surface.DrawOutlinedRect(x - 1, y - 1, w + 2, h + 2, 1)
+    surface.SetDrawColor(5, 7, 7, 205)
     surface.DrawRect(x, y, w, h)
 
     if (fraction > 0) then
+        local fillWidth = math.max(1, math.floor(w * fraction))
         surface.SetDrawColor(color)
-        surface.DrawRect(x, y, math.max(1, math.floor(w * fraction)), h)
+        surface.DrawRect(x, y, fillWidth, h)
+        surface.SetDrawColor(255, 255, 255, 62)
+        surface.DrawRect(x, y, fillWidth, 1)
+        surface.SetDrawColor(0, 0, 0, 82)
+        surface.DrawRect(x, y + h - 1, fillWidth, 1)
     end
 end
 
@@ -394,9 +412,9 @@ local function drawCompass(client, s)
     local left = center - width / 2
 
     -- Контрастная, но тонкая линия и единая тень читаются на небе и в тёмных сценах.
-    surface.SetDrawColor(0, 0, 0, 205)
+    surface.SetDrawColor(0, 0, 0, 238)
     surface.DrawLine(left, lineY + 1, left + width, lineY + 1)
-    surface.SetDrawColor(239, 239, 231, 205)
+    surface.SetDrawColor(249, 249, 243, 240)
     surface.DrawLine(left, lineY, left + width, lineY)
 
     local first = math.ceil((bearing - span / 2) / 5) * 5
@@ -407,9 +425,9 @@ local function drawCompass(client, s)
         local major = d % 15 == 0
         local tickHeight = major and math.floor(6 * s) or math.floor(3 * s)
 
-        surface.SetDrawColor(0, 0, 0, 205 * fade)
+        surface.SetDrawColor(0, 0, 0, 238 * fade)
         surface.DrawLine(math.floor(x) + 1, lineY + 1, math.floor(x) + 1, lineY + tickHeight + 1)
-        surface.SetDrawColor(239, 239, 231, 225 * fade)
+        surface.SetDrawColor(249, 249, 243, 240 * fade)
         surface.DrawLine(math.floor(x), lineY, math.floor(x), lineY + tickHeight)
 
         if (cardinals[d]) then
@@ -467,14 +485,20 @@ local function drawIdentity(client, character, s)
     local w = math.min(190 * s, ScrW() * 0.22)
     local h = math.floor(47 * s)
 
-    name = fitHudText(name, "mrpHudId", w - 12 * s)
-    rankLabel = fitHudText(rankLabel, "mrpHudRank", w - 12 * s)
+    name = fitHudText(name, "mrpHudId", w - 16 * s)
+    rankLabel = fitHudText(rankLabel, "mrpHudRank", w - 16 * s)
 
-    -- Только мягкая градиентная подложка; сплошной прямоугольной заливки нет.
-    drawHudFadeBand(x, y, w, h, HUD_FADE_COLOR, 228)
+    -- Градиент остаётся единственной подложкой; акцент цвета стороны задаёт иерархию.
+    drawHudFadeBand(x, y, w, h, HUD_FADE_COLOR, 236)
+    local faction = M.sides[M.Side(client)]
+    local accent = faction and faction.color or Color(174, 177, 160)
+    surface.SetDrawColor(accent.r, accent.g, accent.b, 238)
+    surface.DrawRect(x, y + 4 * s, math.max(2, 2.5 * s), h - 8 * s)
+    surface.SetDrawColor(255, 255, 255, 48)
+    surface.DrawRect(x + 5 * s, y + 3 * s, math.max(1, w - 8 * s), math.max(1, s))
 
-    hudText(name, "mrpHudId", x + 7 * s, y + 5 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-    hudText(rankLabel, "mrpHudRank", x + 7 * s, y + 27 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+    hudText(name, "mrpHudId", x + 9 * s, y + 5 * s, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+    hudText(rankLabel, "mrpHudRank", x + 9 * s, y + 27 * s, HUD_MUTED, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 end
 
 -- Оригинальная скошенная метка приседания; внешние изображения и лицензируемые ассеты не используются.
@@ -534,10 +558,20 @@ local function drawCrouchIcon(client, x, y, s)
     }
 
     draw.NoTexture()
-    surface.SetDrawColor(HUD_TEXT.r, HUD_TEXT.g, HUD_TEXT.b, math.floor(235 * p))
+    local shadowVertices = {}
+    for _, vertex in ipairs(vertices) do
+        shadowVertices[#shadowVertices + 1] = {x = vertex.x + 1.2 * s, y = vertex.y + 1.2 * s}
+    end
+
+    draw.NoTexture()
+    surface.SetDrawColor(0, 0, 0, math.floor(225 * p))
+    surface.DrawPoly(shadowVertices)
+    surface.SetDrawColor(HUD_TEXT.r, HUD_TEXT.g, HUD_TEXT.b, math.floor(240 * p))
     surface.DrawPoly(vertices)
-    surface.SetDrawColor(20, 22, 20, math.floor(220 * p))
+    surface.SetDrawColor(12, 15, 13, math.floor(245 * p))
     drawPolyOutline(vertices)
+    surface.SetDrawColor(255, 255, 255, math.floor(105 * p))
+    surface.DrawLine(vertices[1].x, vertices[1].y, vertices[2].x, vertices[2].y)
 end
 
 local displayedStamina
@@ -569,7 +603,7 @@ local function drawStatus(client, s)
     local panelY = healthY - 4 * s
     local panelH = (staminaY - healthY) + 28 * s
     -- Небольшой нижний запас: примерно 4*s пикселя ниже нижней шкалы, без пустой полосы.
-    drawHudFadeBand(x - 5 * s, panelY, width + 14 * s, panelH, HUD_FADE_COLOR, 210)
+    drawHudFadeBand(x - 5 * s, panelY, width + 14 * s, panelH, HUD_FADE_COLOR, 222)
 
     hudText("ЗДОРОВЬЕ", "mrpHudLabel", x, healthY, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     hudBar(x, healthY + 15 * s, width, barH, hp, healthColor)
@@ -622,7 +656,7 @@ local function drawAmmo(client, s)
     local fadeY = baseline - 33 * s
     local fadeW = right - fadeX
     local fadeH = 60 * s
-    drawHudFadeLeft(fadeX, fadeY, fadeW, fadeH, HUD_FADE_COLOR, 225)
+    drawHudFadeLeft(fadeX, fadeY, fadeW, fadeH, HUD_FADE_COLOR, 235)
 
     hudText(clipText, "mrpHudAmmo", startX, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
     hudText(reserveText, "mrpHudReserve", startX + clipW + 2 * s, baseline, HUD_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
@@ -672,17 +706,29 @@ local function drawAmmo(client, s)
         }
 
         draw.NoTexture()
-        surface.SetDrawColor(18, 20, 18, 225)
+        local function offsetPolygon(poly, offsetX, offsetY)
+            local shifted = {}
+            for _, point in ipairs(poly) do
+                shifted[#shifted + 1] = {x = point.x + offsetX, y = point.y + offsetY}
+            end
+            return shifted
+        end
+
+        -- Отдельный силуэт тени отрывает патрон от фона, не увеличивая его область.
+        surface.SetDrawColor(0, 0, 0, 225)
+        surface.DrawPoly(offsetPolygon(casePoly, 1.2 * scale, 1.2 * scale))
+        surface.DrawPoly(offsetPolygon(bulletPoly, 1.2 * scale, 1.2 * scale))
+        surface.SetDrawColor(12, 14, 13, 245)
         surface.DrawPoly(casePoly)
         surface.DrawPoly(bulletPoly)
 
-        surface.SetDrawColor(HUD_MUTED.r, HUD_MUTED.g, HUD_MUTED.b, 245)
+        surface.SetDrawColor(HUD_MUTED.r, HUD_MUTED.g, HUD_MUTED.b, 250)
         surface.DrawPoly(innerCase)
         surface.SetDrawColor(fillColor.r, fillColor.g, fillColor.b, 255)
         surface.DrawPoly(innerBullet)
 
         -- Короткая поперечная риска отделяет донце гильзы; внешний контур остаётся тёмным.
-        surface.SetDrawColor(18, 20, 18, 225)
+        surface.SetDrawColor(8, 10, 9, 245)
         local rimY = caseBot - math.max(1.5, 2.2 * scale)
         surface.DrawLine(cx - halfW + inset, rimY, cx + halfW - inset, rimY)
         drawPolyOutline(casePoly)
