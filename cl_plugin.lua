@@ -557,7 +557,6 @@ local function drawCrouchIcon(client, x, y, s)
         {x = bx, y = by + barH}
     }
 
-    draw.NoTexture()
     local shadowVertices = {}
     for _, vertex in ipairs(vertices) do
         shadowVertices[#shadowVertices + 1] = {x = vertex.x + 1.2 * s, y = vertex.y + 1.2 * s}
